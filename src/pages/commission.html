@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Commission calculator · EIC × MoMAG</title>
+<script>(function(){try{var t=localStorage.getItem('insme-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/shared.css">
+<link rel="stylesheet" href="../assets/css/components.css">
+<script src="../assets/js/ui.js"></script>
+<style>
+  *{box-sizing:border-box;}
+  [hidden]{display:none !important;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--surface);color:var(--ink);font-family:var(--font-body);-webkit-font-smoothing:antialiased;min-height:100vh;}
+  .app{max-width:560px;margin:0 auto;padding:0 var(--space-3) 64px;}
+  ::selection{background:var(--primary);color:#fff;}
+
+  .page-head{padding:var(--space-4) 0 var(--space-1);}
+  .page-head h1{font-family:var(--font-heading);font-size:32px;line-height:1.15;margin:0;font-weight:700;}
+  .page-head p{margin:var(--space-1) 0 0;color:var(--ink-soft);font-size:18px;}
+
+  .card{margin-top:var(--space-3);padding:var(--space-3);}
+  .field{margin-top:var(--space-3);}
+  .field:first-child{margin-top:0;}
+  .field label,.field .field-label{display:block;font:600 16px/1.3 var(--font-ui);color:var(--ink);margin-bottom:var(--space-1);}
+
+  .premium-input{
+    display:flex;align-items:center;min-height:48px;border:1px solid var(--control-border);border-radius:var(--r-md);
+    background:var(--surface-soft);transition:border-color var(--dur-base) var(--ease-out),background var(--dur-base) var(--ease-out);
+  }
+  .premium-input:hover{border-color:var(--primary);}
+  .premium-input:focus-within{border-color:var(--primary);background:var(--surface-card);outline:2px solid var(--focus);outline-offset:2px;}
+  .premium-input.invalid{border-color:var(--danger);}
+  .premium-input .prefix{
+    padding:0 var(--space-2);font:600 18px var(--font-mono);color:var(--ink-soft);
+    border-right:1px solid var(--control-border);align-self:stretch;display:flex;align-items:center;
+  }
+  .premium-input input{
+    flex:1;min-width:0;border:none;background:transparent;outline:none;padding:0 var(--space-2);min-height:46px;
+    font:400 19px var(--font-mono);color:var(--ink);
+  }
+  .field .ui-field-error{margin-top:var(--space-1);}
+
+  .chip-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:var(--space-1);}
+  .chip{
+    appearance:none;min-height:48px;padding:0 var(--space-2);
+    border:1px solid var(--control-border);border-radius:var(--r-md);background:var(--surface-soft);
+    color:var(--ink);font:600 18px var(--font-ui);cursor:pointer;
+    transition:border-color var(--dur-base) var(--ease-out),background var(--dur-base) var(--ease-out),color var(--dur-base) var(--ease-out),transform var(--dur-press) var(--ease-out);
+  }
+  .chip:hover{border-color:var(--primary);}
+  .chip:active{transform:translateY(1px);}
+  .chip[aria-checked="true"]{background:var(--primary-dark);border-color:var(--primary-dark);color:#fff;}
+  .sticker-note{margin:var(--space-1) 0 0;font-size:16px;color:var(--ink-soft);}
+
+  .ui-notice{margin-top:var(--space-3);}
+  .actions{margin-top:var(--space-3);display:flex;flex-direction:column;gap:var(--space-1);}
+  .cta-hint{font-size:16px;color:var(--ink-soft);margin:0;min-height:1.4em;text-align:center;}
+
+  /* Result */
+  .result-card{padding:0;overflow:hidden;}
+  .result-card .ui-result{border-radius:0;box-shadow:none;}
+  .result-card .ui-result:focus{outline:none;}
+  .result-label{font-size:16px;color:#cfe3f8;font-weight:600;}
+  .result-amount{font:700 48px/1.1 var(--font-heading);margin:var(--space-1) 0;}
+  .result-currency{font-size:28px;margin-right:4px;opacity:.9;}
+  .result-sub{font-size:18px;color:#e6f0fb;}
+  .result-body{padding:var(--space-3);}
+  .result-premium{display:flex;justify-content:space-between;font-size:18px;color:var(--ink-soft);padding-bottom:var(--space-2);border-bottom:1px solid var(--line);}
+  .result-premium span:last-child{color:var(--ink);font-family:var(--font-mono);font-weight:600;}
+
+  .details-toggle{
+    display:flex;align-items:center;gap:var(--space-1);width:100%;min-height:48px;margin-top:var(--space-1);padding:0 var(--space-1);
+    background:none;border:0;border-radius:var(--r-sm);color:var(--primary-dark);font:600 18px var(--font-ui);cursor:pointer;text-align:left;
+  }
+  .details-toggle:hover{background:var(--tint);}
+  .details-toggle .chevron{margin-left:auto;width:20px;height:20px;transition:transform var(--dur-menu) var(--ease-out);}
+  .details-toggle[aria-expanded="true"] .chevron{transform:rotate(180deg);}
+  .breakdown{padding:var(--space-1) var(--space-1) 0;}
+  .breakdown:not([hidden]){animation:fade-in var(--dur-base) var(--ease-out);}
+  @keyframes fade-in{from{opacity:0;}to{opacity:1;}}
+  .breakdown-row{display:flex;justify-content:space-between;gap:var(--space-2);padding:var(--space-1) 0;font-size:18px;color:var(--ink-soft);}
+  .breakdown-row span:last-child{font-family:var(--font-mono);color:var(--ink);white-space:nowrap;}
+  .breakdown-row.total{border-top:1px solid var(--line);margin-top:var(--space-1);padding-top:var(--space-2);font-weight:700;color:var(--ink);}
+  .result-actions{margin-top:var(--space-3);}
+
+  .footer-note{text-align:center;margin-top:var(--space-4);font-size:16px;color:var(--ink-soft);}
+  @media (max-width:480px){
+    .app{padding-left:var(--space-2);padding-right:var(--space-2);}
+    .result-amount{font-size:40px;}
+    .page-head h1{font-size:28px;}
+  }
+/* From Uiverse.io by AbanoubMagdy1 - https://uiverse.io/AbanoubMagdy1/afraid-yak-99
+   MIT License, Copyright (c) AbanoubMagdy1 (Abanoub Magdy) */
+.premium-input.uv-wave{position:relative;margin-top:20px;border:none;border-bottom:1px solid var(--control-border);border-radius:0;background:transparent;min-height:0}
+.premium-input.uv-wave:hover,.premium-input.uv-wave:focus-within{border-color:var(--control-border);background:transparent;outline:none}
+.premium-input.uv-wave.invalid{border-bottom-color:var(--danger)}
+.premium-input.uv-wave .prefix{border-right:0;padding:0 8px 0 5px}
+.premium-input.uv-wave .uv-input{padding:10px 10px 10px 5px;min-height:0}
+.premium-input.uv-wave .uv-bar{position:absolute;left:0;right:0;bottom:-1px;width:auto;height:0}
+.premium-input.uv-wave .uv-label{position:absolute;display:flex;left:50px;top:10px;margin:0;font:400 19px var(--font-ui);color:var(--ink-soft);pointer-events:none}
+.premium-input.uv-wave .uv-input:focus~.uv-label .uv-char,.premium-input.uv-wave .uv-input:not(:placeholder-shown)~.uv-label .uv-char{transform:translate(-45px,-20px)}
+</style>
+</head>
+<body>
+<script src="../assets/js/site-nav.js"></script>
+<div class="app">
+
+  <header class="page-head">
+    <h1>Commission calculator</h1>
+    <p>Enter a premium and policy type to see the commission due.</p>
+  </header>
+
+  <!-- INPUT SCREEN -->
+  <div id="inputScreen" class="ui-card card">
+
+    <div class="field">
+      <div class="premium-input uv-wave" id="premiumWrap">
+        <span class="prefix">GH₵</span>
+        <input class="uv-input" type="text" id="premiumInput" placeholder=" " inputmode="decimal" autocomplete="off" aria-describedby="premiumError">
+        <span class="uv-bar"></span>
+        <label class="uv-label" for="premiumInput">Premium amount</label>
+      </div>
+      <p class="ui-field-error" id="premiumError" role="alert" hidden></p>
+    </div>
+
+    <div class="field">
+      <span class="field-label" id="policyLabel">Policy type</span>
+      <div class="chip-grid" id="policyGrid" role="radiogroup" aria-labelledby="policyLabel">
+        <button type="button" class="chip" role="radio" aria-checked="false" data-value="motor" data-method="motor">Motor</button>
+        <button type="button" class="chip" role="radio" aria-checked="false" data-value="travel" data-rate="0.15" data-method="P.taxed">Travel</button>
+        <button type="button" class="chip" role="radio" aria-checked="false" data-value="pa" data-rate="0.15" data-method="P.taxed">Personal Accident</button>
+        <button type="button" class="chip" role="radio" aria-checked="false" data-value="sme" data-rate="0.15" data-method="P.taxed">SME Insure</button>
+        <button type="button" class="chip" role="radio" aria-checked="false" data-value="ahotopii" data-rate="0.15" data-method="no-P.tax">Ahotopii</button>
+        <button type="button" class="chip" role="radio" aria-checked="false" data-value="momoinsure" data-rate="0.15" data-method="no-P.tax">MoMo Insure</button>
+      </div>
+    </div>
+
+    <div class="field" id="motorSubField" hidden>
+      <span class="field-label" id="motorLabel">Motor cover</span>
+      <div class="chip-grid" id="motorGrid" role="radiogroup" aria-labelledby="motorLabel">
+        <button type="button" class="chip" role="radio" aria-checked="false" data-value="motor-tp" data-rate="0.075" data-method="motor">Third Party</button>
+        <button type="button" class="chip" role="radio" aria-checked="false" data-value="motor-comp" data-rate="0.125" data-method="motor">Comprehensive</button>
+      </div>
+      <p class="sticker-note">A GH₵79 sticker fee is deducted from the premium before the commission rate is applied.</p>
+    </div>
+
+    <div class="ui-notice" id="prefillNote" data-tone="neutral" hidden><span data-ic="info"></span><p id="prefillText"></p></div>
+
+    <div class="actions">
+      <button class="ui-btn ui-btn-primary ui-btn-block" id="generateBtn" type="button" disabled><span data-ic="calc"></span>Generate commission</button>
+      <p class="cta-hint" id="ctaHint" aria-live="polite">Enter a premium amount to begin.</p>
+    </div>
+  </div>
+
+  <!-- RESULTS SCREEN -->
+  <div id="resultScreen" class="ui-card result-card card" hidden>
+    <div class="ui-result" id="resultHead" tabindex="-1" aria-live="polite">
+      <div class="result-label">Commission due</div>
+      <div class="result-amount"><span class="result-currency">GH₵</span><span id="resultValue">0.00</span></div>
+      <div class="result-sub" id="resultPolicyName">Motor &mdash; Third Party</div>
+    </div>
+    <div class="result-body">
+      <div class="result-premium"><span>Premium</span><span id="resultPremium">GH₵0.00</span></div>
+
+      <button class="details-toggle" id="detailsToggle" type="button" aria-expanded="false" aria-controls="breakdownBox">
+        <span>See how this was calculated</span>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="breakdown" id="breakdownBox" hidden></div>
+
+      <div class="result-actions">
+        <button class="ui-btn ui-btn-secondary ui-btn-block" id="backBtn" type="button">Calculate another commission</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">EIC × MoMAG &middot; Agent Tool</div>
+
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const premiumInput = $('premiumInput');
+  const premiumWrap = $('premiumWrap');
+  const premiumError = $('premiumError');
+
+  const policyGrid = $('policyGrid');
+  const motorGrid = $('motorGrid');
+  const motorSubField = $('motorSubField');
+
+  const generateBtn = $('generateBtn');
+  const ctaHint = $('ctaHint');
+
+  const inputScreen = $('inputScreen');
+  const resultScreen = $('resultScreen');
+  const backBtn = $('backBtn');
+
+  const detailsToggle = $('detailsToggle');
+  const breakdownBox = $('breakdownBox');
+
+  const STICKER_FEE = 79;
+  const COMMISSION_TAX_RATE = 0.10;
+  const P_TAX_RATE = 0.20;
+
+  document.querySelectorAll('[data-ic]').forEach(n => { n.outerHTML = UI.icon(n.getAttribute('data-ic')); });
+  UI.radioGroup(policyGrid);
+  UI.radioGroup(motorGrid);
+
+  // ---------- Amount input ----------
+  // The comma groups thousands and the dot is the decimal point. An entry that
+  // cannot be read that way is flagged, never guessed at (so "-500" is not
+  // silently turned into 500, and "1,5" is not silently turned into 15).
+  let amountProblem = '';   // '' | 'negative' | 'format' | 'zero'
+
+  function validGrouping(text){
+    const t = text.replace(/GH[\u20B5CS]|GHS|cedis?/ig, '').replace(/\s+/g, '');
+    return /^\d*(\.\d*)?$/.test(t) || /^\d{1,3}(,\d{3})*,?(\.\d*)?$/.test(t);
+  }
+
+  function formatAmountInput(input, maxDecimals){
+    const old = input.value;
+    amountProblem = '';
+    if (/^[-\u2212(]/.test(old.trim()) || /[-\u2212]/.test(old)) { amountProblem = 'negative'; return; }
+    if (!validGrouping(old)) { amountProblem = 'format'; return; }   // leave the text as typed
+
+    const caret = input.selectionStart === null ? old.length : input.selectionStart;
+    let after = 0;
+    for (let i = caret; i < old.length; i++) if (/[\d.]/.test(old[i])) after++;
+
+    let raw = old.replace(/[^\d.]/g, '');
+    const dot = raw.indexOf('.');
+    if (dot !== -1) raw = raw.slice(0, dot + 1) + raw.slice(dot + 1).replace(/\./g, '');
+
+    let intPart = dot === -1 ? raw : raw.slice(0, dot);
+    let decPart = dot === -1 ? null : raw.slice(dot + 1, dot + 1 + maxDecimals);
+
+    intPart = intPart.replace(/^0+(?=\d)/, '');
+    if (intPart === '' && decPart !== null) intPart = '0';
+
+    const out = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (decPart !== null ? '.' + decPart : '');
+    input.value = out;
+
+    let pos = out.length, seen = 0;
+    while (pos > 0 && seen < after) {
+      pos--;
+      if (/[\d.]/.test(out[pos])) seen++;
+    }
+    if (document.activeElement === input) input.setSelectionRange(pos, pos);
+  }
+
+  function parsedPremium(){
+    const r = UI.money.parse(premiumInput.value);
+    return r.ok ? r.value : NaN;
+  }
+
+  // ---------- Commission methods ----------
+  // a) Motor: deduct flat sticker fee from premium, apply rate, then deduct 10% commission tax.
+  function calculateMotor(premium, rate){
+    const stickerFee = STICKER_FEE;
+    const netPremium = premium - stickerFee;
+    const grossCommission = netPremium * rate;
+    const finalCommission = grossCommission * (1 - COMMISSION_TAX_RATE);
+    return { stickerFee, netPremium, grossCommission, finalCommission };
+  }
+
+  // b) no-P.tax: rate applied directly to the full quoted premium, then deduct 10% commission tax.
+  function calculateNoPTax(premium, rate){
+    const grossCommission = premium * rate;
+    const finalCommission = grossCommission * (1 - COMMISSION_TAX_RATE);
+    return { grossCommission, finalCommission };
+  }
+
+  // c) P.taxed: strip the baked-in P.tax portion to recover the base premium, apply rate, then deduct 10% commission tax.
+  function calculatePTaxed(premium, rate){
+    const pTaxShare = P_TAX_RATE / (1 + P_TAX_RATE);
+    const pTaxPortion = premium * pTaxShare;
+    const basePremium = premium - pTaxPortion;
+    const grossCommission = basePremium * rate;
+    const finalCommission = grossCommission * (1 - COMMISSION_TAX_RATE);
+    return { pTaxPortion, basePremium, grossCommission, finalCommission };
+  }
+
+  const policyLabels = {
+    'motor-tp': 'Motor &mdash; Third Party',
+    'motor-comp': 'Motor &mdash; Comprehensive',
+    'travel': 'Travel',
+    'pa': 'Personal Accident',
+    'sme': 'SME Insure',
+    'ahotopii': 'Ahotopii',
+    'momoinsure': 'MoMo Insure'
+  };
+
+  function formatCedi(num){
+    return num.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  // ---------- Chip groups ----------
+  let selectedPolicy = null;   // the chip element
+  let selectedMotor = null;    // the chip element
+
+  function selectChip(grid, chip){
+    grid.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-checked', String(c === chip)));
+  }
+
+  policyGrid.addEventListener('click', (e) => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    selectedPolicy = chip;
+    selectChip(policyGrid, chip);
+
+    if (chip.dataset.value === 'motor'){
+      motorSubField.hidden = false;
+    } else {
+      motorSubField.hidden = true;
+      selectedMotor = null;
+      selectChip(motorGrid, null);
+    }
+    refresh();
+  });
+
+  motorGrid.addEventListener('click', (e) => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    selectedMotor = chip;
+    selectChip(motorGrid, chip);
+    refresh();
+  });
+
+  // ---------- Validation ----------
+  const MESSAGES = {
+    negative: 'Enter a positive amount, for example 1,557.00.',
+    format: 'Use a dot for decimals and commas only for thousands, for example 1,557.50.',
+    zero: 'Enter an amount greater than 0.',
+    sticker: 'This premium is lower than the GH\u20B579 sticker fee, so there is no motor commission to calculate.'
+  };
+
+  function showPremiumError(msg){
+    premiumError.textContent = msg || '';
+    premiumError.hidden = !msg;
+    premiumWrap.classList.toggle('invalid', !!msg);
+    if (msg) premiumInput.setAttribute('aria-invalid', 'true'); else premiumInput.removeAttribute('aria-invalid');
+  }
+
+  function refresh(){
+    const typed = premiumInput.value.trim() !== '';
+    const premium = parsedPremium();
+    const hasPremium = !amountProblem && !isNaN(premium) && premium > 0;
+
+    let problem = '';
+    if (typed) {
+      if (amountProblem) problem = MESSAGES[amountProblem];
+      else if (isNaN(premium)) problem = MESSAGES.format;
+      else if (premium <= 0) problem = MESSAGES.zero;
+    }
+
+    const isMotor = selectedPolicy && selectedPolicy.dataset.value === 'motor';
+    const hasPolicy = !!selectedPolicy;
+    const hasMotor = !isMotor || !!selectedMotor;
+    const belowSticker = hasPremium && isMotor && premium < STICKER_FEE;
+    if (belowSticker) problem = MESSAGES.sticker;
+    showPremiumError(problem);
+
+    const complete = hasPremium && hasPolicy && hasMotor && !belowSticker;
+    generateBtn.disabled = !complete;
+
+    if (complete) ctaHint.textContent = 'Ready to generate.';
+    else if (!hasPremium) ctaHint.textContent = 'Enter a premium amount to begin.';
+    else if (!hasPolicy) ctaHint.textContent = 'Choose a policy type.';
+    else if (!hasMotor) ctaHint.textContent = 'Choose a motor cover.';
+    else ctaHint.textContent = 'Check the premium amount.';
+  }
+
+  premiumInput.addEventListener('input', () => {
+    $('prefillNote').hidden = true;
+    formatAmountInput(premiumInput, 2);
+    refresh();
+  });
+
+  // ---------- Generate ----------
+  generateBtn.addEventListener('click', () => {
+    if (generateBtn.disabled) return;
+
+    const premium = parsedPremium();
+    const chip = selectedPolicy.dataset.value === 'motor' ? selectedMotor : selectedPolicy;
+    const effectiveType = chip.dataset.value;
+    const rate = parseFloat(chip.dataset.rate);
+    const method = chip.dataset.method;
+
+    let result;
+    if (method === 'motor'){
+      result = calculateMotor(premium, rate);
+    } else if (method === 'no-P.tax'){
+      result = calculateNoPTax(premium, rate);
+    } else {
+      result = calculatePTaxed(premium, rate);
+    }
+
+    const { grossCommission, finalCommission } = result;
+
+    $('resultValue').textContent = formatCedi(finalCommission);
+    $('resultPolicyName').innerHTML = policyLabels[effectiveType];
+    $('resultPremium').textContent = 'GH\u20B5' + formatCedi(premium);
+
+    let rows = '';
+    rows += `<div class="breakdown-row"><span>Premium</span><span>GH\u20B5${formatCedi(premium)}</span></div>`;
+    if (method === 'motor'){
+      rows += `<div class="breakdown-row"><span>Sticker fee</span><span>&minus; GH\u20B5${formatCedi(result.stickerFee)}</span></div>`;
+      rows += `<div class="breakdown-row"><span>Net premium</span><span>GH\u20B5${formatCedi(result.netPremium)}</span></div>`;
+    } else if (method === 'P.taxed'){
+      rows += `<div class="breakdown-row"><span>P.tax (20%)</span><span>&minus; GH\u20B5${formatCedi(result.pTaxPortion)}</span></div>`;
+      rows += `<div class="breakdown-row"><span>Base premium</span><span>GH\u20B5${formatCedi(result.basePremium)}</span></div>`;
+    }
+    rows += `<div class="breakdown-row total"><span>Final commission</span><span>GH\u20B5${formatCedi(finalCommission)}</span></div>`;
+
+    breakdownBox.innerHTML = rows;
+    breakdownBox.hidden = true;
+    detailsToggle.setAttribute('aria-expanded', 'false');
+
+    inputScreen.hidden = true;
+    resultScreen.hidden = false;
+    $('resultHead').focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  });
+
+  detailsToggle.addEventListener('click', () => {
+    const open = breakdownBox.hidden;
+    breakdownBox.hidden = !open;
+    detailsToggle.setAttribute('aria-expanded', String(open));
+  });
+
+  backBtn.addEventListener('click', () => {
+    resultScreen.hidden = true;
+    inputScreen.hidden = false;
+    premiumInput.focus();
+  });
+
+  premiumInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !generateBtn.disabled) generateBtn.click();
+  });
+
+  // ---------- Fill from a calculator (?product=...&premium=...) ----------
+  // The fields are only filled in. The agent checks them and presses Generate.
+  (function prefill(){
+    const q = new URLSearchParams(location.search);
+    const product = q.get('product');
+    const p = UI.money.parse(q.get('premium') || '');
+    if (!product || !p.ok) return;
+    const isMotor = product === 'motor-tp' || product === 'motor-comp';
+    const chip = policyGrid.querySelector('[data-value="' + (isMotor ? 'motor' : product) + '"]');
+    if (!chip) return;
+    chip.click();
+    if (isMotor) motorGrid.querySelector('[data-value="' + product + '"]').click();
+    premiumInput.value = p.value.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    amountProblem = '';
+    $('prefillText').textContent = 'Filled in from the ' + policyGrid.querySelector('[aria-checked="true"]').textContent + ' calculator. Check the amount, then generate.';
+    $('prefillNote').hidden = false;
+    refresh();
+    if (!generateBtn.disabled) generateBtn.focus();
+  })();
+
+  refresh();
+</script>
+<script>
+document.querySelectorAll('.uv-label').forEach(function(l){var s=l.textContent;l.control.setAttribute('aria-label',s);l.textContent='';Array.from(s).forEach(function(c,i){var e=document.createElement('span');e.className='uv-char';e.style.setProperty('--index',i);e.setAttribute('aria-hidden','true');e.textContent=c===' '?'\u00a0':c;l.appendChild(e)})});
+</script>
+</body>
+</html>

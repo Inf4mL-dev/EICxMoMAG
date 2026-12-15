@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MoMo Insure premium calculator · EIC × MoMAG</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>(function(){var t='light';try{t=localStorage.getItem('insme-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}document.documentElement.setAttribute('data-theme',t)})();</script>
+<link rel="stylesheet" href="../assets/css/shared.css">
+<link rel="stylesheet" href="../assets/css/components.css">
+<script src="../assets/js/ui.js"></script>
+<style>
+:root{--t06:color-mix(in srgb,var(--primary) 6%,var(--surface));--t12:color-mix(in srgb,var(--primary) 12%,var(--surface));--t45:color-mix(in srgb,var(--primary) 45%,var(--surface));box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:var(--font-body);background:var(--surface);color:var(--ink);min-height:100vh;padding:36px 18px 60px}
+.wrap{max-width:560px;margin:0 auto}
+:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.page-head{padding:8px 0 0}.page-head h1{font:700 32px/1.15 var(--font-heading);margin:0}.page-head p{margin:8px 0 0;color:var(--ink-soft);font-size:18px}
+.logo{font-weight:800;font-size:16px;letter-spacing:.5px;color:var(--primary-dark);border:2px solid var(--primary-dark);padding:8px 12px;border-radius:4px}
+
+/* Buttons: 48px, 24px padding, 17px/600, 1px rim, lit edge, 8/24 shadow, pill, 20px icon, 10px gap */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 24px;border-radius:999px;border:1px solid transparent;font:600 19px var(--font-ui);cursor:pointer;transition:transform 120ms ease-out,box-shadow 200ms ease-out,border-color 200ms ease-out,background 200ms ease-out,opacity 200ms}
+.btn .ico{display:flex;flex:none}.btn svg{width:20px;height:20px;flex:none}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary{color:#fff;background:linear-gradient(180deg,var(--btn-top),var(--btn-bot));border-color:var(--btn-rim);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 24px var(--btn-shadow)}
+.btn-primary:hover:not(:disabled){border-color:color-mix(in srgb,var(--btn-rim) 40%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),0 0 0 3px color-mix(in srgb,var(--primary) 30%,transparent),0 8px 24px var(--btn-shadow)}
+.btn-primary:active:not(:disabled){box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 12px var(--btn-shadow)}
+.btn-primary.done{background:linear-gradient(180deg,#26925d,#17673f);border-color:#0f4d2e}
+.btn-wa{color:#fff;background:linear-gradient(180deg,#27935f,#17673f);border-color:#0f4d2e;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 24px rgba(0,60,30,.3)}
+.btn-wa:hover{border-color:#6fd3a0}
+.btn-secondary{background:var(--surface-card);color:var(--ink);border-color:var(--t45)}
+.btn-secondary:hover{background:var(--t06);border-color:var(--primary)}
+.btn-text{background:none;color:var(--ink-soft);padding:0 14px}
+.btn-text:hover{color:var(--primary-dark)}
+.btn-block{width:100%}
+.track{width:100%;padding:6px;border-radius:999px;background:var(--surface-soft);box-shadow:inset 0 2px 4px rgba(0,0,0,.14);border:1px solid var(--line)}
+.spin{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+#build-view,#response-view{display:none}
+.card{background:var(--surface-card);border:1px solid var(--card-edge);border-radius:var(--r-lg);padding:24px}
+
+/* Connected stepper */
+.wizard-top{display:flex;justify-content:space-between;align-items:center;margin:24px 0 16px;font-size:16px;font-weight:600;color:var(--ink-soft)}
+.badge{background:var(--t12);color:var(--primary-dark);border-radius:var(--r-pill);padding:4px 16px;font-size:16px;font-weight:700}
+.stepper{display:flex;list-style:none;margin:0 0 24px;padding:0}
+.stepper li{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:16px;color:var(--ink-soft)}
+.stepper li::after{content:"";position:absolute;top:14px;left:calc(50% + 18px);right:calc(-50% + 18px);height:2px;background:var(--line)}
+.stepper li:last-child::after{display:none}
+.stepper li.done::after{background:var(--primary)}
+.stepper i{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 15px var(--font-mono);font-style:normal;border:2px solid var(--line);background:var(--surface-card);position:relative;z-index:1}
+.stepper li.done i{background:var(--primary);border-color:var(--primary);color:#fff}
+.stepper li.current{color:var(--ink);font-weight:700}
+.stepper li.current i{border-color:var(--primary);box-shadow:0 0 0 3px var(--t12);color:var(--primary-dark)}
+
+.step-title{font:700 21px var(--font-heading);margin:0 0 4px}
+.step-desc{font-size:16px;color:var(--ink-soft);line-height:1.5;margin:0 0 20px}
+.field{margin-bottom:20px}.field:last-child{margin-bottom:0}
+.field-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;gap:10px}
+.field label,.field .field-label{font-size:16px;font-weight:600}
+.status{font-size:16px;font-weight:700;color:var(--primary-dark);opacity:0;transition:opacity .15s}
+.field.active .status{opacity:1}
+.row{display:flex;align-items:stretch;border:1px solid var(--control-border);border-radius:var(--r-md);background:var(--surface-soft);transition:border-color .15s,box-shadow .15s}
+.row:focus-within{border-color:var(--primary);background:var(--surface-card);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 18%,transparent)}
+.field.active .row{border-color:var(--t45)}
+.prefix{display:flex;align-items:center;padding:0 12px;font:15px var(--font-mono);color:var(--ink-soft);border-right:1px solid var(--control-border)}
+.sum-input{flex:1;min-width:0;min-height:52px;font:19px var(--font-mono);border:none;background:transparent;padding:12px 14px;color:var(--ink);outline:none}
+.hint{font-size:16px;color:var(--ink-soft);margin-top:7px;line-height:1.5}
+.counter{display:flex;align-items:center;gap:10px}
+.counter button{width:48px;height:48px;border-radius:50%;border:1px solid var(--control-border);background:var(--surface-card);color:var(--primary-dark);font:600 23px var(--font-ui);cursor:pointer;transition:transform 120ms,border-color 200ms,background 200ms}
+.counter button:hover:not(:disabled){border-color:var(--primary);background:var(--t06)}
+.counter button:active:not(:disabled){transform:translateY(1px)}
+.counter button:disabled{opacity:.4;cursor:not-allowed}
+.counter input{width:84px;min-height:48px;text-align:center;font:600 19px var(--font-mono);border:1px solid var(--control-border);border-radius:var(--r-md);background:var(--surface-soft);color:var(--ink);outline:none}
+.counter input:focus{border-color:var(--primary)}
+
+.type-cards{display:flex;flex-direction:column;gap:10px}
+.type-card{appearance:none;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:12px 16px;min-height:56px;border:1px solid var(--control-border);border-radius:var(--r-md);background:var(--surface-soft);color:var(--ink);font-family:var(--font-ui);transition:border-color .15s,background .15s}
+.type-card:hover{border-color:var(--t45)}
+.type-name{font-size:16.5px;font-weight:700}
+.type-desc{font-size:16px;line-height:1.45;color:var(--ink-soft)}
+.type-card[aria-checked=true]{border-color:var(--primary);background:var(--t12)}
+.type-card[aria-checked=true] .type-name{color:var(--primary-dark)}
+
+.banner{display:none;background:var(--danger-tint);border:1px solid var(--danger);color:var(--danger);font-size:16px;font-weight:600;border-radius:var(--r-sm);padding:12px 16px;margin:16px 0 4px}
+.banner.show{display:block}
+.actions{margin-top:24px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.cta-hint{font-size:16px;color:var(--ink-soft);margin:2px 0 4px;min-height:1.2em;text-align:center}
+
+/* Result */
+.result-card{background:var(--btn-bot);border-radius:var(--r-lg);padding:32px 24px;color:#fff;text-align:center;margin-top:24px;box-shadow:var(--shadow-raised)}
+.result-card:focus{outline:none}
+.result-card .label{font-size:16px;opacity:.9;font-weight:600}
+.amount{font:700 40px var(--font-mono);margin:10px 0 4px}
+.amount span:first-child{font-size:18px;opacity:.85;margin-right:6px}
+.fy-note{font-size:16px;opacity:.85;min-height:1.2em}
+.duration-block{margin-top:20px;padding-top:18px;border-top:1px solid rgba(255,255,255,.25)}
+.dur-label{font-size:16px;opacity:.9;margin-bottom:10px;font-weight:600}
+.dur-chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.dur-chip{min-width:48px;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid rgba(255,255,255,.4);background:transparent;color:#fff;font:700 16px var(--font-ui);cursor:pointer;transition:background .2s,color .2s}
+.dur-chip:hover{border-color:#fff}
+.dur-chip[aria-checked=true]{background:#fff;color:var(--btn-bot);border-color:#fff}
+#duration-select{margin-top:12px;font:600 16px var(--font-ui);color:#0f2438;background:#fff;border:none;border-radius:22px;padding:0 16px;min-height:48px}
+.covers-card{margin-top:16px;padding:8px 22px}
+.covers-card h2{font-size:16px;font-weight:700;color:var(--ink-soft);margin:14px 0 4px}
+.cover-row{display:flex;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.cover-row:last-child{border-bottom:none}
+.cover-row .name{font-weight:600;font-size:16.5px}
+.cover-row .si{font:16px var(--font-mono);color:var(--ink-soft);margin-top:3px}
+.cover-row .amt{font:700 16.5px var(--font-mono);white-space:nowrap}
+.response-actions{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:22px}
+
+.mfield{margin-bottom:0}
+.mfield label{display:block;font-size:16px;font-weight:600;margin-bottom:8px}
+.mfield input{width:100%;min-height:48px;font:18px var(--font-ui);padding:0 16px;border:1px solid var(--control-border);border-radius:var(--r-md);outline:none;background:var(--surface-soft);color:var(--ink)}
+.mfield input[type=tel]{font-family:var(--font-mono)}
+.mfield input:hover{border-color:var(--primary)}
+.mfield input:focus{border-color:var(--primary);background:var(--surface-card);outline:2px solid var(--focus);outline-offset:2px}
+.ui-dialog .banner{margin:0}
+.ui-dialog .ui-dialog-sub b{color:var(--ink)}
+.ui-dialog .btn{width:100%}
+
+#print-area{display:none}
+@media (max-width:480px){body{padding:24px 14px 48px}.card{padding:22px 18px}.amount{font-size:34px}.btn{font-size:18px;padding:0 18px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.spin{animation:none}}
+@media print{
+body *{visibility:hidden}#print-area,#print-area *{visibility:visible}
+#print-area{display:block;position:absolute;top:0;left:0;width:100%;padding:20px;color:#0f2438;font-family:var(--font-body)}
+.q-header{display:flex;justify-content:space-between;gap:20px;padding-bottom:14px}
+.q-header .member{font-size:10px;color:#4a6178;margin-top:6px}
+.q-header .reference{font-size:11.5px;font-style:italic;border-left:2px solid #005BB5;padding-left:8px;margin-top:6px}
+.q-header-right{text-align:right;font-size:11.5px;line-height:1.55}
+.q-header-right .org{font-weight:800;color:#005BB5;font-size:13px}
+.q-divider{border:none;border-top:1px solid #d3e4f2;margin-bottom:18px}
+.q-title{font-size:20px;font-weight:800;color:#005BB5}
+.q-meta,.q-duration{font-size:11.5px;margin-bottom:4px}.q-duration{font-weight:700;margin-bottom:18px}
+.q-sec{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#0b3d73;font-weight:700;margin:18px 0 8px;border-bottom:1px solid #d3e4f2;padding-bottom:4px}
+.q-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;font-size:12.5px}
+.q-grid b,.q-pt b{display:block;font-size:10px;text-transform:uppercase;color:#4a6178;margin-bottom:2px}
+table.q-table{width:100%;border-collapse:collapse;font-size:12px}
+.q-table th{background:#eaf3fb;text-align:left;padding:8px 10px;font-size:10.5px;text-transform:uppercase;color:#0b3d73}
+.q-table td{padding:8px 10px;border-bottom:1px solid #d3e4f2}
+.q-table .num{text-align:right;font-family:var(--font-mono)}
+.q-fy td{color:#4a6178;border-bottom:none}
+.q-total td{font-weight:800;border-top:2px solid #005BB5;border-bottom:none;font-size:13px}
+.q-notes{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+.q-notes ul{margin:0;padding-left:16px;font-size:10.5px;line-height:1.6}
+.q-subj{font-size:10.5px;color:#4a6178;line-height:1.6;margin-top:16px;border-top:1px solid #d3e4f2;padding-top:12px}
+.q-footer{margin-top:24px;font-size:10px;color:#4a6178;text-align:center}}
+/* From Uiverse.io by AbanoubMagdy1 - https://uiverse.io/AbanoubMagdy1/afraid-yak-99
+   MIT License, Copyright (c) AbanoubMagdy1 (Abanoub Magdy) */
+.uv-wave{position:relative;padding-top:20px}
+.mfield .uv-input{display:block;width:100%;min-height:0;font:18px var(--font-ui);padding:10px 10px 10px 5px;border:none;border-bottom:1px solid var(--control-border);border-radius:0;background:transparent;color:var(--ink);outline:none}
+.mfield .uv-input[type=tel]{font-family:var(--font-mono)}
+.mfield .uv-input:hover,.mfield .uv-input:focus{background:transparent;outline:none;border-color:var(--control-border)}
+.mfield .uv-wave .uv-label{position:absolute;display:flex;left:5px;top:30px;margin:0;font-size:18px;font-weight:400;color:var(--ink-soft);pointer-events:none}
+</style>
+</head>
+<body>
+<script src="../assets/js/site-nav.js"></script>
+<div class="wrap">
+  <header class="page-head">
+    <h1>MoMo Insure premium calculator</h1>
+    <p>Fire &amp; Burglary, Money, Personal Accident and Public Liability cover for mobile money agents.</p>
+  </header>
+
+  <div id="build-view">
+    <div class="wizard-top">
+      <div>Step <span id="step-current">1</span> of 4</div>
+      <div class="badge"><span id="covers-count">0 covers</span> added</div>
+    </div>
+    <ol class="stepper" id="stepper" aria-label="Progress">
+      <li><i>1</i>Fire</li><li><i>2</i>Money</li><li><i>3</i>Accident</li><li><i>4</i>Liability</li>
+    </ol>
+
+    <div class="card">
+      <div class="step" data-step="1">
+        <h2 class="step-title">Fire &amp; Burglary</h2>
+        <p class="step-desc">Fire &amp; Burglary is always included. Enter a sum insured, or leave it blank to use the default.</p>
+        <div class="field" data-id="fire">
+          <div class="field-head"><label for="in-fire">Sum insured</label><span class="status">Added ✓</span></div>
+          <div class="row"><span class="prefix">GH₵</span><input type="text" inputmode="decimal" autocomplete="off" id="in-fire" data-id="fire" class="sum-input" placeholder="0.00"></div>
+          <div class="hint">If left blank, a default sum insured of GH₵ 1,000 is added.</div>
+        </div>
+      </div>
+
+      <div class="step" data-step="2" style="display:none">
+        <h2 class="step-title">Money Insurance</h2>
+        <p class="step-desc">Required. Choose the premises type, then enter Hold Up, Cash in Transit, or both.</p>
+        <div class="field" data-id="premtype">
+          <div class="field-head"><span class="field-label" id="premtype-label">Premises type</span><span class="status">Chosen ✓</span></div>
+          <input type="hidden" id="premises-type" value="">
+          <div class="type-cards" id="type-cards" role="radiogroup" aria-labelledby="premtype-label">
+            <button type="button" class="type-card" role="radio" aria-checked="false" data-type="A"><span class="type-name">Type A</span><span class="type-desc">Sandcrete/cement block construction, locked, with CCTV and an on-site safe</span></button>
+            <button type="button" class="type-card" role="radio" aria-checked="false" data-type="B"><span class="type-name">Type B</span><span class="type-desc">Container, wood, or metal construction, with no safe and no CCTV</span></button>
+            <button type="button" class="type-card" role="radio" aria-checked="false" data-type="C"><span class="type-name">Type C</span><span class="type-desc">Fully open-air operation (e.g. under a tent) with no fixed structure; cash kept in a bag on the operator</span></button>
+          </div>
+        </div>
+        <div class="field" data-id="holdup">
+          <div class="field-head"><label for="in-holdup">Hold Up: sum insured</label><span class="status">Added ✓</span></div>
+          <div class="row"><span class="prefix">GH₵</span><input type="text" inputmode="decimal" autocomplete="off" id="in-holdup" data-id="holdup" class="sum-input" placeholder="0.00"></div>
+        </div>
+        <div class="field" data-id="transit">
+          <div class="field-head"><label for="in-transit">Cash in Transit: sum insured</label><span class="status">Added ✓</span></div>
+          <div class="row"><span class="prefix">GH₵</span><input type="text" inputmode="decimal" autocomplete="off" id="in-transit" data-id="transit" class="sum-input" placeholder="0.00"></div>
+        </div>
+      </div>
+
+      <div class="step" data-step="3" style="display:none">
+        <h2 class="step-title">Personal Accident</h2>
+        <p class="step-desc">Add a sum insured to include this cover, or skip it. Cover more than one person by raising the number of people.</p>
+        <div class="field" data-id="pa">
+          <div class="field-head"><label for="in-pa">Sum insured (per person)</label><span class="status">Added ✓</span></div>
+          <div class="row"><span class="prefix">GH₵</span><input type="text" inputmode="decimal" autocomplete="off" id="in-pa" data-id="pa" class="sum-input" placeholder="0.00"></div>
+          <div class="hint">This amount applies to each person covered.</div>
+        </div>
+        <div class="field">
+          <div class="field-head"><label for="pa-count">Number of people</label></div>
+          <div class="counter">
+            <button type="button" id="pa-minus" aria-label="Fewer people">−</button>
+            <input type="text" inputmode="numeric" id="pa-count" value="1" maxlength="3" aria-label="Number of people covered">
+            <button type="button" id="pa-plus" aria-label="More people">+</button>
+          </div>
+          <div class="hint">Defaults to 1. The premium is multiplied by the number of people.</div>
+        </div>
+      </div>
+
+      <div class="step" data-step="4" style="display:none">
+        <h2 class="step-title">Public Liability</h2>
+        <p class="step-desc">Last step. Add a sum insured to include this cover, or leave it blank.</p>
+        <div class="field" data-id="liability">
+          <div class="field-head"><label for="in-liability">Sum insured</label><span class="status">Added ✓</span></div>
+          <div class="row"><span class="prefix">GH₵</span><input type="text" inputmode="decimal" autocomplete="off" id="in-liability" data-id="liability" class="sum-input" placeholder="0.00"></div>
+        </div>
+      </div>
+
+      <div id="banner" class="banner" role="alert"></div>
+      <div class="actions">
+        <div class="track" id="next-track"><button class="btn btn-primary btn-block" id="next-btn" type="button" data-icon="arrow"><span id="next-lbl">Add fire cover</span></button></div>
+        <div class="track" id="gen-track" style="display:none"><button class="btn btn-primary btn-block" id="generate-btn" type="button" data-icon="calc"><span id="gen-lbl">Generate premium</span></button></div>
+        <p class="cta-hint" id="cta-hint" aria-live="polite"></p>
+        <button class="uv-back" id="prev-btn" type="button" aria-label="Go back to the previous step" style="display:none"><span class="uv-back-box"><span class="uv-back-elem"><svg viewBox="0 0 46 40" aria-hidden="true"><path d="M46 20.038c0-.7-.3-1.5-.8-2.1l-16-17c-1.1-1-3.2-1.4-4.4-.3-1.2 1.1-1.2 3.3 0 4.4l11.3 11.9H3c-1.7 0-3 1.3-3 3s1.3 3 3 3h33.1l-11.3 11.9c-1 1-1.2 3.3 0 4.4 1.2 1.1 3.3.8 4.4-.3l16-17c.5-.5.8-1.1.8-1.9z"/></svg></span><span class="uv-back-elem"><svg viewBox="0 0 46 40" aria-hidden="true"><path d="M46 20.038c0-.7-.3-1.5-.8-2.1l-16-17c-1.1-1-3.2-1.4-4.4-.3-1.2 1.1-1.2 3.3 0 4.4l11.3 11.9H3c-1.7 0-3 1.3-3 3s1.3 3 3 3h33.1l-11.3 11.9c-1 1-1.2 3.3 0 4.4 1.2 1.1 3.3.8 4.4-.3l16-17c.5-.5.8-1.1.8-1.9z"/></svg></span></span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="response-view">
+    <div class="result-card" id="resp-head" tabindex="-1">
+      <div class="label">Premium payable</div>
+      <div class="amount"><span>GH₵</span><span id="total-amt">0.00</span></div>
+      <div class="fy-note" id="fy-note"></div>
+      <div class="duration-block">
+        <div class="dur-label" id="dur-label">Cover duration (months)</div>
+        <div class="dur-chips" id="dur-chips" role="radiogroup" aria-labelledby="dur-label">
+          <button type="button" class="dur-chip" role="radio" aria-checked="false" data-months="1">1</button>
+          <button type="button" class="dur-chip" role="radio" aria-checked="false" data-months="3">3</button>
+          <button type="button" class="dur-chip" role="radio" aria-checked="false" data-months="6">6</button>
+          <button type="button" class="dur-chip" role="radio" aria-checked="false" data-months="9">9</button>
+          <button type="button" class="dur-chip" role="radio" aria-checked="true" data-months="12">12</button>
+          <button type="button" class="dur-chip" role="radio" aria-checked="false" id="dur-other">Other</button>
+        </div>
+        <select id="duration-select" aria-label="Cover duration in months" hidden>
+          <option value="12">12 Months (1 Year)</option><option value="11">11 Months</option><option value="10">10 Months</option><option value="9">9 Months</option><option value="8">8 Months</option><option value="7">7 Months</option><option value="6">6 Months</option><option value="5">5 Months</option><option value="4">4 Months</option><option value="3">3 Months</option><option value="2">2 Months</option><option value="1">1 Month</option>
+        </select>
+      </div>
+    </div>
+    <div class="card covers-card"><h2>Covers included</h2><div id="covers-list"></div></div>
+    <div class="response-actions">
+      <div class="track"><button class="btn btn-primary btn-block" id="print-btn" type="button" data-icon="share"><span>Print or share quote</span></button></div>
+      <a class="btn btn-secondary btn-block" id="comm-link" href="commission.html" data-icon="calc"><span>Calculate commission</span></a>
+      <button class="btn btn-text" id="back-btn" type="button">Back to calculator</button>
+    </div>
+  </div>
+</div>
+
+<dialog class="ui-dialog" id="dlg" aria-labelledby="dlg-t-pa">
+  <div data-panel="pa" hidden>
+    <div class="ui-dialog-head"><div><h2 class="ui-dialog-title" id="dlg-t-pa">Check your group cover</h2></div><button type="button" class="ui-icon-btn" data-close aria-label="Close dialog"><span data-ic="close"></span></button></div>
+    <p class="ui-dialog-sub" id="pa-msg" style="margin:0 0 16px"></p>
+    <div class="ui-dialog-actions" style="margin-top:0">
+      <button class="btn btn-primary" id="pa-ok" type="button" data-icon="check" data-autofocus><span>Confirm and continue</span></button>
+      <button class="btn btn-text" id="pa-edit" type="button">Edit the numbers</button>
+    </div>
+  </div>
+  <div data-panel="details" hidden>
+    <div class="ui-dialog-head"><div><h2 class="ui-dialog-title" id="dlg-t-details">A few details for the quote</h2><p class="ui-dialog-sub">These appear on the printed or shared MoMo Insure quotation.</p></div><button type="button" class="ui-icon-btn" data-close aria-label="Close dialog"><span data-ic="close"></span></button></div>
+    <div class="ui-dialog-body">
+      <div class="mfield"><div class="uv-wave"><input class="uv-input" type="text" id="f-name" placeholder=" " data-autofocus><span class="uv-bar"></span><label class="uv-label" for="f-name">Insured name</label></div></div>
+      <div class="mfield"><div class="uv-wave"><input class="uv-input" type="tel" inputmode="tel" id="f-contact" placeholder=" "><span class="uv-bar"></span><label class="uv-label" for="f-contact">Contact number</label></div><div class="hint">A Ghana number, for example 0551234567 or +233 55 123 4567</div></div>
+      <div class="mfield"><div class="uv-wave"><input class="uv-input" type="text" id="f-location" placeholder=" "><span class="uv-bar"></span><label class="uv-label" for="f-location">Shop location</label></div><div class="hint">For example Madina Market, Accra</div></div>
+      <div class="mfield"><div class="uv-wave"><input class="uv-input" type="text" id="f-code" placeholder=" "><span class="uv-bar"></span><label class="uv-label" for="f-code">Agent’s code</label></div><div class="hint">For example IM000079 or MMG00002</div></div>
+      <p class="hint" style="margin:0">Your shop location and agent code are remembered on this device for next time.</p>
+      <div id="modal-banner" class="banner" role="alert"></div>
+    </div>
+    <div class="ui-dialog-actions">
+      <button class="btn btn-primary" id="modal-pdf" type="button" data-icon="print"><span>Print to PDF</span></button>
+      <button class="btn btn-wa" id="modal-share" type="button" data-icon="share"><span>Share on WhatsApp</span></button>
+      <button class="btn btn-text" id="modal-cancel" type="button" data-close>Cancel</button>
+    </div>
+  </div>
+  <div data-panel="confirm" hidden>
+    <div class="ui-dialog-head"><div><h2 class="ui-dialog-title" id="dlg-t-confirm">Send this quote to the insured?</h2><p class="ui-dialog-sub">The quote will open in WhatsApp for <b id="confirm-number" style="font-family:var(--font-mono)"></b>.</p></div><button type="button" class="ui-icon-btn" data-close aria-label="Close dialog"><span data-ic="close"></span></button></div>
+    <div class="ui-dialog-actions">
+      <button class="btn btn-wa" id="confirm-yes" type="button" data-icon="share" data-autofocus><span>Send on WhatsApp</span></button>
+      <button class="btn btn-secondary" id="confirm-no" type="button">Use a different number</button>
+      <button class="btn btn-text" id="confirm-back" type="button">Back</button>
+    </div>
+  </div>
+  <div data-panel="other" hidden>
+    <div class="ui-dialog-head"><div><h2 class="ui-dialog-title" id="dlg-t-other">Use a different number</h2><p class="ui-dialog-sub">Enter the number that should receive this quote.</p></div><button type="button" class="ui-icon-btn" data-close aria-label="Close dialog"><span data-ic="close"></span></button></div>
+    <div class="ui-dialog-body">
+      <div class="mfield"><label for="f-other">WhatsApp number</label><input type="tel" inputmode="tel" id="f-other" placeholder="e.g. 0551234567" data-autofocus><div class="hint">A Ghana number, for example 0551234567 or +233 55 123 4567</div></div>
+      <div id="other-banner" class="banner" role="alert"></div>
+    </div>
+    <div class="ui-dialog-actions">
+      <button class="btn btn-wa" id="other-go" type="button" data-icon="share"><span>Send on WhatsApp</span></button>
+      <button class="btn btn-text" id="other-back" type="button">Back</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Print-only quote -->
+<div id="print-area">
+  <div class="q-header">
+    <div><img src="https://scinsurance.my.enterprisegroup.net.gh/assets/Uploads/enterprise-insurance.png" alt="Enterprise Insurance" style="height:50px" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-block'"><div class="logo" style="display:none;color:#005BB5;border-color:#005BB5">ENTERPRISE INSURANCE</div><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTPkhbVh8CAJvXh5BuywXgrv3Cf_rmiGGIFpDxnOtayaQ&s=10" data-backup="../../public/images/momag-logo.png" alt="MoMAG" style="height:50px;width:auto;margin-left:16px" onerror="mmLogoErr(this)"><div class="member">A Member of the Enterprise Group</div><div class="reference" id="q-reference"></div></div>
+    <div class="q-header-right"><div class="org">EIC Informal &amp; SME Market Segment</div><div>No. 47 Patrice Lumumba Street,</div><div>Airport Residential Area, Accra</div><div>+233 24 798 4909</div><div>eicinformalmarket@gmail.com</div></div>
+  </div>
+  <hr class="q-divider">
+  <div class="q-title">MomoInsure — Premium Quotation</div>
+  <div class="q-meta" id="q-meta"></div>
+  <div class="q-duration" id="q-duration"></div>
+  <div class="q-sec">Insured Details</div>
+  <div class="q-grid">
+    <div><b>Insured Name</b><span id="q-name"></span></div><div><b>Contact</b><span id="q-contact"></span></div>
+    <div><b>Shop Location</b><span id="q-location"></span></div><div><b>Agent’s Code</b><span id="q-code"></span></div>
+  </div>
+  <div class="q-pt" id="q-premtype-row" style="margin-top:10px;font-size:12.5px"><b>Premises Type</b><span id="q-premtype-value"></span></div>
+  <div class="q-sec">Cover Summary</div>
+  <table class="q-table">
+    <thead><tr><th>Section</th><th class="num">Sum Insured (GH₵)</th><th class="num">Premium (GH₵)</th></tr></thead>
+    <tbody id="q-lines"></tbody>
+    <tfoot>
+      <tr class="q-fy" id="q-fy-row"><td>Full Year Premium (12 months)</td><td></td><td class="num" id="q-fy-total"></td></tr>
+      <tr class="q-total"><td>Total Payable — <span id="q-total-label"></span></td><td></td><td class="num" id="q-total"></td></tr>
+    </tfoot>
+  </table>
+  <div class="q-sec">Key Exclusions &amp; General Conditions</div>
+  <div class="q-notes">
+    <ul><li>Cash shortage due to error or omission</li><li>Loss from employee fraud or dishonesty</li><li>Loss/damage from riot, war, or terrorism</li><li>Cash not kept in a safe or strong room</li><li>Cash held at home/office 48hrs+ after withdrawal</li><li>Theft from an unsecured vehicle</li></ul>
+    <ul><li>Ghana Card required at onboarding</li><li>Maximum one claim per person per annum under Money Insurance</li><li>Agent must operate from a secured, structured premises</li><li>Claims require a police report where applicable</li><li>Personal Accident: names of all insured persons must be given to the underwriting team</li></ul>
+  </div>
+  <div class="q-subj"><b>Subjectivities.</b> This quotation is valid for 30 days from the date of issue. Coverage will commence upon receipt of full premium payment. Final premium may vary based on additional coverage selection. This quote is subject to our standard policy wording.</div>
+  <div class="q-footer">Generated by MomoInsure · EIC × MoMAG · This is a quotation, not a policy document.</div>
+</div>
+
+<script>
+const SECTIONS=[
+ {id:'fire',label:'Section 1 — Fire & Burglary',rate:0.0015},
+ {id:'holdup',label:'Section 2 — Money Insurance: Hold Up',group:'money'},
+ {id:'transit',label:'Section 2 — Money Insurance: Cash in Transit',group:'money'},
+ {id:'pa',label:'Section 3 — Personal Accident Cover',rate:0.0025,perPerson:true},
+ {id:'liability',label:'Section 4 — Public Liability',rate:0.005}];
+const TYPE_RATES={A:0.005,B:0.0075,C:0.01};
+const TYPE_DESC={A:'Sandcrete/cement block construction, locked, with CCTV and an on-site safe.',B:'Container, wood, or metal construction, with no safe and no CCTV.',C:'Fully open-air operation (e.g. under a tent) with no fixed structure; cash kept in a bag on the operator.'};
+const FIRE_MIN=50,FIRE_DEFAULT=1000,MAX_PEOPLE=100,TOTAL_STEPS=4;
+const ICON={
+ arrow:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg>',
+ shield:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2l6 2.5v5c0 4-2.6 6.5-6 8-3.4-1.5-6-4-6-8v-5z"/></svg>',
+ calc:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="12" height="16" rx="2"/><path d="M7 6h6M7 10h.01M10 10h.01M13 10h.01M7 14h.01M10 14h.01M13 14h.01"/></svg>',
+ share:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13V3M6 6l4-4 4 4M4 11v5h12v-5"/></svg>',
+ print:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V2h10v5M5 14H3V8h14v6h-2M5 12h10v6H5z"/></svg>',
+ check:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg>',
+ spin:'<svg class="spin" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 2a8 8 0 1 0 8 8" /></svg>'};
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('en-GH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt0=n=>n.toLocaleString('en-GH',{maximumFractionDigits:2});
+const parseNum=v=>parseFloat(String(v).replace(/,/g,''))||0;
+const sumOf=id=>parseNum(document.querySelector(`.sum-input[data-id="${id}"]`).value);
+const persons=()=>{const n=parseInt($('pa-count').value,10);return n>=1?Math.min(n,MAX_PEOPLE):1};
+let lastResult=null,currentStep=1,shareState=null,otherOpen=false;
+
+document.querySelectorAll('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin','<span class="ico">'+ICON[b.dataset.icon]+'</span>'));
+function setIcon(btn,name){btn.querySelector('.ico').innerHTML=ICON[name]}
+document.querySelectorAll('[data-ic]').forEach(n=>{n.outerHTML=UI.icon(n.getAttribute('data-ic'))});
+const dlg=$('dlg');UI.dialog.wire(dlg);
+function showOv(name,trigger){if(!dlg.open)UI.dialog.open(dlg,trigger);dlg.setAttribute('aria-labelledby','dlg-t-'+name);UI.dialog.panel(dlg,name)}
+function hideOv(keepFocus){UI.dialog.close(dlg,keepFocus?{restoreFocus:false}:undefined)}
+const PHONE_MSG='Enter a Ghana number, for example 0551234567 or +233 55 123 4567.';
+
+function attachCommaFormat(input,maxDec){
+ input.addEventListener('input',()=>{
+  const old=input.value,caret=input.selectionStart===null?old.length:input.selectionStart;
+  let after=0;for(let i=caret;i<old.length;i++)if(/[\d.]/.test(old[i]))after++;
+  let raw=old.replace(/[^\d.]/g,'');const dot=raw.indexOf('.');
+  if(dot!==-1)raw=raw.slice(0,dot+1)+raw.slice(dot+1).replace(/\./g,'');
+  let ip=dot===-1?raw:raw.slice(0,dot),dp=dot===-1?null:raw.slice(dot+1,dot+1+maxDec);
+  ip=ip.replace(/^0+(?=\d)/,'');if(ip===''&&dp!==null)ip='0';
+  const out=ip.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(dp!==null?'.'+dp:'');
+  input.value=out;let pos=out.length,seen=0;
+  while(pos>0&&seen<after){pos--;if(/[\d.]/.test(out[pos]))seen++}
+  if(document.activeElement===input)input.setSelectionRange(pos,pos);
+ });
+}
+
+const VIEWS=['build-view','response-view'];
+function showView(id){VIEWS.forEach(v=>$(v).style.display=v===id?'block':'none');window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+
+function coverCount(){return SECTIONS.filter(s=>s.id==='fire'||sumOf(s.id)>0).length}
+function moneyReady(){return(sumOf('holdup')>0||sumOf('transit')>0)&&!!$('premises-type').value}
+function quoteReady(){return coverCount()>=2&&moneyReady()}
+function stepHasValue(n){return n===1?sumOf('fire')>0:n===3?sumOf('pa')>0:n===4?sumOf('liability')>0:moneyReady()}
+
+function updateNav(){
+ const n=currentStep,next=$('next-btn'),hint=$('cta-hint'),lbl=$('next-lbl');
+ if(n===2){
+  const hasSum=sumOf('holdup')>0||sumOf('transit')>0,hasType=!!$('premises-type').value;
+  next.disabled=!(hasSum&&hasType);lbl.textContent='Add money cover';
+  hint.textContent=!hasType?'Choose a premises type to continue.':!hasSum?'Enter a Hold Up or Cash in Transit sum insured.':'Money Insurance is set.';
+ }else if(n===4){
+  $('generate-btn').disabled=!quoteReady();
+  hint.textContent=quoteReady()?`Ready: ${coverCount()} covers included.`:'A quote needs Money Insurance. Go back to step 2 to add it.';
+ }else{
+  next.disabled=false;const has=stepHasValue(n),p=persons();
+  lbl.textContent=n===1?(has?'Add fire cover':'Use default sum'):(has?'Add accident cover':'Skip this cover');
+  hint.textContent=n===3&&has&&p>1?`Total sum insured: GH₵ ${fmt0(sumOf('pa')*p)} for ${p} people.`:has?'Cover added.':n===1?'Fire & Burglary is always included. Leave blank for the default.':'Optional. You can add it later.';
+ }
+ document.querySelectorAll('.sum-input').forEach(i=>i.closest('.field').classList.toggle('active',parseNum(i.value)>0));
+ $('type-cards').closest('.field').classList.toggle('active',!!$('premises-type').value);
+ const c=coverCount();$('covers-count').textContent=c+(c===1?' cover':' covers');
+ $('pa-minus').disabled=persons()<=1;$('pa-plus').disabled=persons()>=MAX_PEOPLE;
+}
+
+function showStep(n){
+ document.querySelectorAll('.step').forEach(el=>el.style.display=+el.dataset.step===n?'block':'none');
+ $('step-current').textContent=n;
+ document.querySelectorAll('#stepper li').forEach((li,i)=>{
+  li.classList.toggle('done',i+1<n);li.classList.toggle('current',i+1===n);
+  li.querySelector('i').textContent=i+1<n?'✓':i+1;
+  li.setAttribute('aria-current',i+1===n?'step':'false');
+ });
+ $('prev-btn').style.display=n===1?'none':'inline-flex';
+ $('next-track').style.display=n===TOTAL_STEPS?'none':'block';
+ $('gen-track').style.display=n===TOTAL_STEPS?'block':'none';
+ hideBanner();updateNav();
+}
+
+function advance(){currentStep=Math.min(currentStep+1,TOTAL_STEPS);showStep(currentStep)}
+function goNext(){
+ if(currentStep===2){
+  if(sumOf('holdup')<=0&&sumOf('transit')<=0)return showBanner('Enter a sum insured for Hold Up or Cash in Transit to continue.');
+  if(!$('premises-type').value)return showBanner('Select a Premises Type to continue.');
+ }
+ if(currentStep===3&&persons()>1&&sumOf('pa')>0){
+  const p=persons(),u=sumOf('pa');
+  $('pa-msg').innerHTML=`You entered <b>GH₵ ${fmt0(u)}</b> for <b>${p} people</b>, so your total sum insured is <b>GH₵ ${fmt0(u*p)}</b>.<br><br>Please provide the names of all ${p} people to the underwriting team.`;
+  showOv('pa',$('next-btn'));return;
+ }
+ advance();
+}
+$('next-btn').addEventListener('click',goNext);
+$('pa-ok').addEventListener('click',()=>{hideOv(true);advance()});
+$('pa-edit').addEventListener('click',()=>{hideOv(true);$('pa-count').focus()});
+$('prev-btn').addEventListener('click',()=>{currentStep=Math.max(currentStep-1,1);showStep(currentStep)});
+
+UI.radioGroup($('type-cards'));UI.radioGroup($('dur-chips'));
+$('type-cards').addEventListener('click',e=>{
+ const card=e.target.closest('.type-card');if(!card)return;
+ $('premises-type').value=card.dataset.type;
+ document.querySelectorAll('.type-card').forEach(c=>c.setAttribute('aria-checked',String(c===card)));
+ hideBanner();updateNav();
+});
+
+// people counter
+const setCount=v=>{$('pa-count').value=Math.max(1,Math.min(MAX_PEOPLE,v));updateNav()};
+$('pa-minus').addEventListener('click',()=>setCount(persons()-1));
+$('pa-plus').addEventListener('click',()=>setCount(persons()+1));
+$('pa-count').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,3);updateNav()});
+$('pa-count').addEventListener('blur',()=>setCount(persons()));
+
+document.querySelectorAll('.sum-input').forEach(input=>{
+ attachCommaFormat(input,2);
+ input.addEventListener('input',()=>{hideBanner();updateNav()});
+ input.addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;e.preventDefault();
+  if(currentStep===TOTAL_STEPS){if(!$('generate-btn').disabled)$('generate-btn').click()}
+  else if(!$('next-btn').disabled)goNext();
+ });
+});
+
+function getSelections(){
+ const pt=$('premises-type').value,p=persons();
+ return SECTIONS.map(s=>{
+  const rate=s.group==='money'?(TYPE_RATES[pt]||0):s.rate,entered=sumOf(s.id),isFire=s.id==='fire',isDefault=isFire&&entered<=0;
+  const unit=isDefault?FIRE_DEFAULT:entered,people=s.perPerson&&unit>0?p:1,sum=unit*people,raw=sum*rate;
+  const minApplied=isFire&&raw<FIRE_MIN;
+  return{...s,rate,unit,people,sum,premium:minApplied?FIRE_MIN:raw,isDefault,minApplied};
+ }).filter(s=>s.sum>0);
+}
+function showBanner(m){const b=$('banner');b.textContent=m;b.classList.add('show')}
+function hideBanner(){$('banner').classList.remove('show')}
+function charged(fy,m){return m>=12?fy:Math.min((m/12)*fy+0.2*fy,fy)}
+
+const QUICK=['1','3','6','9','12'];
+function syncDurationUI(){
+ const v=$('duration-select').value,showOther=otherOpen||!QUICK.includes(v);
+ document.querySelectorAll('.dur-chip[data-months]').forEach(c=>c.setAttribute('aria-checked',String(!showOther&&c.dataset.months===v)));
+ $('dur-other').setAttribute('aria-checked',String(showOther));$('duration-select').hidden=!showOther;
+}
+function renderPremium(){
+ const m=parseInt($('duration-select').value,10);
+ $('total-amt').textContent=fmt(charged(lastResult.total,m));
+ $('comm-link').href=UI.commissionHref('momoinsure',charged(lastResult.total,m));
+ $('fy-note').textContent=m<12?`Full Year Premium: GH₵ ${fmt(lastResult.total)}`:'';
+ syncDurationUI();
+}
+$('dur-chips').addEventListener('click',e=>{
+ const chip=e.target.closest('.dur-chip');if(!chip)return;
+ if(chip.id==='dur-other'){otherOpen=true;syncDurationUI();$('duration-select').focus();return}
+ otherOpen=false;$('duration-select').value=chip.dataset.months;renderPremium();
+});
+$('duration-select').addEventListener('change',renderPremium);
+
+const peopleNote=l=>l.people>1?`GH₵ ${fmt0(l.unit)} × ${l.people} people`:'';
+$('generate-btn').addEventListener('click',()=>{
+ const btn=$('generate-btn'),lbl=$('gen-lbl'),sel=getSelections();
+ if(sel.length<2)return showBanner('Select at least two covers before generating a quote.');
+ if(!sel.some(s=>s.group==='money'))return showBanner('One of your covers must be Money Insurance: Hold Up or Cash in Transit.');
+ if(!$('premises-type').value)return showBanner('Select a Premises Type to continue.');
+ hideBanner();
+ {
+  try{
+   const lines=sel.map(s=>({label:s.label,sum:s.sum,unit:s.unit,people:s.people,premium:s.premium,isDefault:s.isDefault,minApplied:s.minApplied}));
+   lastResult={lines,total:lines.reduce((a,l)=>a+l.premium,0),premisesType:$('premises-type').value};
+   $('duration-select').value='12';otherOpen=false;renderPremium();
+   $('covers-list').innerHTML=lines.map(l=>`<div class="cover-row"><div><div class="name">${l.label.replace(/^Section \d — /,'')}</div><div class="si">Sum insured: GH₵ ${fmt(l.sum)}${l.isDefault?' (default)':''}</div>${l.people>1?`<div class="si">${peopleNote(l)}</div>`:''}${l.minApplied&&!l.isDefault?'<div class="si">Minimum premium applies</div>':''}</div><div class="amt">GH₵ ${fmt(l.premium)}</div></div>`).join('');
+  }catch(err){return showBanner('Something went wrong calculating the premium. Check your sums and try again.')}
+  showView('response-view');updateNav();$('resp-head').focus({preventScroll:true});
+ }
+});
+$('back-btn').addEventListener('click',()=>{showView('build-view');showStep(currentStep)});
+
+$('print-btn').addEventListener('click',e=>{const sv=UI.agent.load();if(!$('f-location').value)$('f-location').value=sv.location;if(!$('f-code').value)$('f-code').value=sv.code;$('modal-banner').classList.remove('show');showOv('details',e.currentTarget)});
+const fmtGh=d=>{const r=d.slice(1);return`(+233) ${r.slice(0,2)}-${r.slice(2,5)}-${r.slice(5,9)}`};
+
+function processDetails(mode){
+ const name=$('f-name').value.trim(),cr=$('f-contact').value.trim(),loc=$('f-location').value.trim(),code=$('f-code').value.trim(),mb=$('modal-banner');
+ if(!name||!cr||!loc||!code){mb.textContent='Please fill in all four details.';return mb.classList.add('show')}
+ const crn=UI.phone.normalize(cr);if(!crn){mb.textContent=PHONE_MSG;return mb.classList.add('show')}
+ mb.classList.remove('show');UI.agent.save(code,loc);
+ $('q-name').textContent=name;$('q-contact').textContent=fmtGh(crn);$('q-location').textContent=loc;$('q-code').textContent=code;
+ const t=new Date();
+ $('q-meta').textContent='Date Issued: '+t.toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
+ $('q-reference').textContent='Reference: MI-'+t.getFullYear()+String(t.getMonth()+1).padStart(2,'0')+String(t.getDate()).padStart(2,'0')+'-'+Math.floor(1000+Math.random()*9000);
+ const m=parseInt($('duration-select').value,10),ch=charged(lastResult.total,m),dl=m===12?'12 Months (1 Year)':m===1?'1 Month':m+' Months';
+ $('q-duration').textContent='Cover Duration: '+dl;$('q-total-label').textContent=dl;$('q-total').textContent=fmt(ch);
+ $('q-fy-row').style.display=m<12?'':'none';$('q-fy-total').textContent=fmt(lastResult.total);
+ $('q-lines').innerHTML=lastResult.lines.map(l=>`<tr><td>${l.label}${l.isDefault?'<br><small>Default sum insured</small>':l.minApplied?'<br><small>Minimum premium applies</small>':''}${l.people>1?`<br><small>${peopleNote(l)}. Names of all ${l.people} people to be given to underwriting.</small>`:''}</td><td class="num">${fmt(l.sum)}</td><td class="num">${fmt(l.premium)}</td></tr>`).join('');
+ $('q-premtype-value').textContent=`${lastResult.premisesType} — ${TYPE_DESC[lastResult.premisesType]}`;
+ if(mode==='print'){hideOv();return window.print()}
+ shareState={name,location:loc,code,months:m,charged:ch,contactRaw:crn};
+ $('confirm-number').textContent=crn;showOv('confirm');
+}
+$('modal-pdf').addEventListener('click',()=>processDetails('print'));
+$('modal-share').addEventListener('click',()=>processDetails('share'));
+
+function shortName(label){
+ const t=label.replace(/^Section \d — /,'');
+ return t.indexOf('Money Insurance: ')===0?t.replace('Money Insurance: ','')+' (Type '+lastResult.premisesType+')':t.replace(' Cover','');
+}
+function buildShareMessage(){
+ const s=shareState;
+ const rows=lastResult.lines.map(l=>`${shortName(l.label)}: ${l.sum.toLocaleString('en-GH')}${l.people>1?` (${l.people} × ${l.unit.toLocaleString('en-GH')})`:''} → ${fmt(l.premium)}`);
+ return['*MomoInsure quote · EIC × MoMAG*',`${s.name}, ${s.location}`,`Agent: ${s.code}`,'','Sum insured → premium (GH₵)',...rows,'',`*Total: GH₵ ${fmt(s.charged)}* (${s.months} month${s.months===1?'':'s'})`].join('\n');
+}
+function sendWhatsApp(n){
+ hideOv();
+ window.open('https://wa.me/233'+n.slice(1)+'?text='+encodeURIComponent(buildShareMessage()),'_blank','noopener');
+}
+$('confirm-yes').addEventListener('click',()=>sendWhatsApp(shareState.contactRaw));
+$('confirm-no').addEventListener('click',()=>{$('f-other').value='';$('other-banner').classList.remove('show');showOv('other')});
+$('confirm-back').addEventListener('click',()=>showOv('details'));
+$('other-back').addEventListener('click',()=>showOv('confirm'));
+$('f-other').addEventListener('input',()=>$('other-banner').classList.remove('show'));
+$('other-go').addEventListener('click',()=>{
+ const n=UI.phone.normalize($('f-other').value);
+ if(!n){const b=$('other-banner');b.textContent=PHONE_MSG;return b.classList.add('show')}
+ sendWhatsApp(n);
+});
+showView('build-view');showStep(1);
+</script>
+<script>
+document.querySelectorAll('.uv-label').forEach(function(l){var s=l.textContent;l.control.setAttribute('aria-label',s);l.textContent='';Array.from(s).forEach(function(c,i){var e=document.createElement('span');e.className='uv-char';e.style.setProperty('--index',i);e.setAttribute('aria-hidden','true');e.textContent=c===' '?'\u00a0':c;l.appendChild(e)})});
+</script>
+</body>
+</html>

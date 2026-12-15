@@ -1,0 +1,324 @@
+/*
+  ===========================================================================
+  EIC × MoMAG — Shared Components
+  ===========================================================================
+  Loaded after shared.css and before each page's own <style> block.
+  Components: button, icon button, field, inline error, notice, card, dialog,
+  connected stepper, searchable combobox. Behaviour lives in assets/js/ui.js.
+  Every colour, radius, gap and timing comes from the tokens in shared.css.
+*/
+
+:root{
+  /* WhatsApp action button (third-party destination keeps its green) */
+  --wa-top:#1fa855;
+  --wa-bot:#14803f;
+  --wa-rim:#0f6a34;
+  --wa-shadow:rgba(10,80,40,.32);
+}
+html[data-theme="dark"]{
+  --wa-top:#24b35c;
+  --wa-bot:#16863f;
+  --wa-rim:#5fd990;
+  --wa-shadow:rgba(0,0,0,.55);
+}
+
+.ui-sr-only{
+  position:absolute; width:1px; height:1px; margin:-1px; padding:0;
+  overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
+}
+
+/* ---------------------------------------------------------------------------
+   Button
+   48px tall, 24px side padding, 17px label at 600, pill, one 20px icon with a
+   10px gap. Primary: satin fill, 1px rim, lit top edge, shadow falls down.
+   --------------------------------------------------------------------------- */
+.ui-btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:10px;
+  min-height:48px; padding:0 var(--space-3);
+  border:1px solid transparent; border-radius:var(--r-pill);
+  font:600 19px/1.2 var(--font-ui); text-decoration:none; text-align:center;
+  cursor:pointer; user-select:none; -webkit-tap-highlight-color:transparent;
+  transition:transform var(--dur-press) var(--ease-out),
+             box-shadow var(--dur-base) var(--ease-out),
+             border-color var(--dur-base) var(--ease-out),
+             background var(--dur-base) var(--ease-out),
+             color var(--dur-base) var(--ease-out),
+             opacity var(--dur-base) var(--ease-out);
+}
+.ui-btn svg{width:20px; height:20px; flex:none; display:block;}
+.ui-btn-block{display:flex; width:100%;}
+
+.ui-btn-primary{
+  color:#fff;
+  background:linear-gradient(180deg,var(--btn-top),var(--btn-bot));
+  border-color:var(--btn-rim);
+  box-shadow:inset 0 1px 0 var(--btn-edge), 0 8px 24px var(--btn-shadow);
+}
+.ui-btn-primary:hover:not(:disabled):not([aria-disabled="true"]){
+  border-color:color-mix(in srgb,var(--btn-rim) 40%,#fff);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),
+             0 0 0 3px color-mix(in srgb,var(--primary) 30%,transparent),
+             0 8px 24px var(--btn-shadow);
+}
+.ui-btn-primary:active:not(:disabled):not([aria-disabled="true"]){
+  transform:translateY(1px);
+  box-shadow:inset 0 1px 0 var(--btn-edge), 0 4px 12px var(--btn-shadow);
+}
+
+.ui-btn-secondary{
+  color:var(--ink);
+  background:var(--surface-card);
+  border-color:var(--control-border);
+}
+.ui-btn-secondary:hover:not(:disabled):not([aria-disabled="true"]){
+  border-color:var(--primary); background:var(--tint); color:var(--primary-dark);
+}
+.ui-btn-secondary:active:not(:disabled):not([aria-disabled="true"]){transform:translateY(1px);}
+
+.ui-btn-wa{
+  color:#fff;
+  background:linear-gradient(180deg,var(--wa-top),var(--wa-bot));
+  border-color:var(--wa-rim);
+  box-shadow:inset 0 1px 0 var(--btn-edge), 0 8px 24px var(--wa-shadow);
+}
+.ui-btn-wa:hover:not(:disabled):not([aria-disabled="true"]){
+  border-color:color-mix(in srgb,var(--wa-rim) 40%,#fff);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),
+             0 0 0 3px color-mix(in srgb,var(--wa-top) 30%,transparent),
+             0 8px 24px var(--wa-shadow);
+}
+.ui-btn-wa:active:not(:disabled):not([aria-disabled="true"]){
+  transform:translateY(1px);
+  box-shadow:inset 0 1px 0 var(--btn-edge), 0 4px 12px var(--wa-shadow);
+}
+
+/* Text button: a quiet action with a 44px hit area */
+.ui-btn-text{
+  min-height:44px; padding:0 var(--space-2);
+  color:var(--primary-dark); background:transparent; border-color:transparent;
+  font-size:18px;
+}
+.ui-btn-text:hover:not(:disabled){background:var(--tint);}
+
+.ui-btn:disabled,
+.ui-btn[aria-disabled="true"]{
+  opacity:.5; cursor:not-allowed; box-shadow:none;
+}
+
+/* Loading and done: the spinner appears, then changes to a check only when
+   the action has really succeeded. */
+.ui-btn[data-state="loading"]{cursor:progress;}
+.ui-btn[data-state="loading"] svg.ui-spin{animation:ui-spin 800ms linear infinite;}
+@keyframes ui-spin{to{transform:rotate(360deg);}}
+
+/* Icon button: 44px hit area around a 20px icon */
+.ui-icon-btn{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:44px; height:44px; flex:none; padding:0;
+  border:1px solid transparent; border-radius:var(--r-pill);
+  background:transparent; color:var(--ink-soft); cursor:pointer;
+  transition:background var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out);
+}
+.ui-icon-btn svg{width:20px; height:20px; display:block;}
+.ui-icon-btn:hover{background:var(--tint); color:var(--ink);}
+
+/* ---------------------------------------------------------------------------
+   Field, input and inline error (errors sit beside the thing they concern)
+   --------------------------------------------------------------------------- */
+.ui-field{display:flex; flex-direction:column; gap:var(--space-1);}
+.ui-label{font:600 16px/1.3 var(--font-ui); color:var(--ink);}
+.ui-hint{font:400 16px/1.4 var(--font-body); color:var(--ink-soft); margin:0;}
+.ui-input{
+  width:100%; min-height:48px; padding:0 var(--space-2);
+  font:400 18px/1.2 var(--font-body); color:var(--ink);
+  background:var(--surface-soft);
+  border:1px solid var(--control-border); border-radius:var(--r-md);
+  transition:border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+}
+.ui-input:hover{border-color:var(--primary);}
+.ui-input:focus-visible{outline:2px solid var(--focus); outline-offset:2px;}
+.ui-input[aria-invalid="true"]{border-color:var(--danger);}
+.ui-field-error{
+  display:flex; align-items:flex-start; gap:var(--space-1);
+  margin:0; font:600 16px/1.4 var(--font-ui); color:var(--danger);
+}
+.ui-field-error[hidden]{display:none;}
+.ui-field-error svg{width:16px; height:16px; flex:none; margin-top:2px;}
+
+/* ---------------------------------------------------------------------------
+   Notice: important information shown as content, not as an advert
+   --------------------------------------------------------------------------- */
+.ui-notice{
+  display:flex; align-items:flex-start; gap:var(--space-2);
+  padding:var(--space-2); border-radius:var(--r-md);
+  border:1px solid var(--line); background:var(--tint);
+  color:var(--ink); font:400 16px/1.5 var(--font-body);
+}
+.ui-notice[hidden]{display:none;}
+.ui-notice > svg{width:20px; height:20px; flex:none; margin-top:1px; color:var(--ink);}
+.ui-notice strong{display:block; font:700 16px/1.4 var(--font-ui); margin-bottom:0;}
+.ui-notice p{margin:0;}
+.ui-notice[data-tone="danger"]{background:var(--danger-tint); border-color:color-mix(in srgb,var(--danger) 40%,transparent);}
+.ui-notice[data-tone="danger"] > svg{color:var(--danger);}
+.ui-notice[data-tone="neutral"]{background:var(--surface-soft); border-color:var(--control-border);}
+
+/* ---------------------------------------------------------------------------
+   Card: grounded by default (hairline border, no shadow). Raised cards are
+   top-lit and cast one soft shadow downward.
+   --------------------------------------------------------------------------- */
+.ui-card{
+  padding:var(--space-3); border-radius:var(--r-lg);
+  background:var(--surface-card); border:1px solid var(--card-edge);
+}
+.ui-card-raised{
+  background:linear-gradient(180deg,var(--raise-top),var(--raise-bot));
+  box-shadow:var(--shadow-raised);
+}
+
+/* Flat brand panel for the one headline result on a page */
+.ui-result{
+  padding:var(--space-4) var(--space-3); border-radius:var(--r-lg);
+  background:var(--btn-bot); color:#fff; text-align:center;
+  box-shadow:var(--shadow-raised);
+}
+
+/* ---------------------------------------------------------------------------
+   Dialog: native <dialog>, opened with showModal(). Esc, focus trapping and
+   the inert page behind it come from the browser.
+   --------------------------------------------------------------------------- */
+.ui-dialog{
+  width:min(480px,calc(100vw - var(--space-4)));
+  max-height:calc(100vh - var(--space-4));
+  margin:auto; padding:var(--space-3); overflow:auto;
+  color:var(--ink); font:400 18px/1.5 var(--font-body);
+  background:linear-gradient(180deg,var(--raise-top),var(--raise-bot));
+  border:1px solid var(--card-edge); border-radius:var(--r-lg);
+  box-shadow:var(--shadow-raised);
+}
+.ui-dialog::backdrop{background:var(--overlay);}
+.ui-dialog[open]{animation:ui-dialog-in var(--dur-base) var(--ease-out);}
+.ui-dialog[open]::backdrop{animation:ui-fade-in var(--dur-base) var(--ease-out);}
+@keyframes ui-dialog-in{from{opacity:0; transform:translateY(8px);}to{opacity:1; transform:none;}}
+@keyframes ui-fade-in{from{opacity:0;}to{opacity:1;}}
+
+.ui-dialog-head{display:flex; align-items:flex-start; justify-content:space-between; gap:var(--space-2); margin-bottom:var(--space-2);}
+.ui-dialog-title{margin:0; font:700 23px/1.25 var(--font-heading); color:var(--ink);}
+.ui-dialog-sub{margin:var(--space-1) 0 0; font:400 16px/1.5 var(--font-body); color:var(--ink-soft);}
+.ui-dialog-body{display:flex; flex-direction:column; gap:var(--space-2);}
+.ui-dialog-actions{display:flex; flex-direction:column; gap:var(--space-2); margin-top:var(--space-3);}
+.ui-dialog-actions.row{flex-direction:row;}
+.ui-dialog-actions.row > *{flex:1 1 0; min-width:0;}
+.ui-dialog [hidden]{display:none !important;}
+
+/* Option button inside a dialog: 64px tall, radius steps down to 16 */
+.ui-option{
+  display:flex; align-items:center; gap:var(--space-2);
+  min-height:64px; padding:var(--space-1) var(--space-2); width:100%;
+  text-align:left; color:var(--ink); font:600 18px/1.3 var(--font-ui);
+  background:var(--surface-card); border:1px solid var(--control-border); border-radius:var(--r-md);
+  cursor:pointer;
+  transition:border-color var(--dur-base) var(--ease-out), background var(--dur-base) var(--ease-out), transform var(--dur-press) var(--ease-out);
+}
+.ui-option small{display:block; font:400 16px/1.4 var(--font-body); color:var(--ink-soft);}
+.ui-option svg{width:20px; height:20px; flex:none;}
+.ui-option:hover{border-color:var(--primary); background:var(--tint);}
+.ui-option:active{transform:translateY(1px);}
+
+@media (max-width:480px){
+  .ui-dialog{padding:var(--space-2);}
+  .ui-dialog-actions.row{flex-direction:column;}
+}
+
+/* ---------------------------------------------------------------------------
+   Connected stepper (Rule 8): a line joins the steps, so they read as one
+   sequence. State is carried by shape and text as well as colour:
+   done shows a check, current is filled and labelled, upcoming is hollow.
+   --------------------------------------------------------------------------- */
+.ui-stepper{
+  display:flex; margin:0 0 var(--space-3); padding:0; list-style:none;
+}
+.ui-step{
+  position:relative; flex:1 1 0; min-width:0;
+  display:flex; flex-direction:column; align-items:center; gap:var(--space-1);
+  text-align:center; color:var(--ink-soft);
+  font:600 16px/1.3 var(--font-ui);
+}
+.ui-step:not(:last-child)::after{
+  content:""; position:absolute; top:15px; left:calc(50% + 20px); right:calc(-50% + 20px);
+  height:2px; background:var(--control-border);
+}
+.ui-step[data-state="done"]:not(:last-child)::after{background:var(--primary);}
+.ui-step-dot{
+  position:relative; z-index:1;
+  display:flex; align-items:center; justify-content:center;
+  width:32px; height:32px; border-radius:var(--r-pill);
+  border:2px solid var(--control-border); background:var(--surface-card);
+  color:var(--ink-soft); font:700 16px/1 var(--font-ui);
+}
+.ui-step[data-state="current"]{color:var(--ink);}
+.ui-step[data-state="current"] .ui-step-dot{background:var(--primary-dark); border-color:var(--primary-dark); color:#fff;}
+.ui-step[data-state="done"] .ui-step-dot{background:var(--primary); border-color:var(--primary); color:#fff;}
+.ui-step[data-state="done"] .ui-step-num{display:none;}
+.ui-step[data-state="done"] .ui-step-dot::before{content:"\2713"; font-size:18px;}
+.ui-step-label{max-width:100%; overflow-wrap:anywhere;}
+@media (max-width:480px){
+  .ui-step-label{font-size:16px;}
+}
+
+/* ---------------------------------------------------------------------------
+   Searchable combobox. Built by UI.enhanceSelect(). The native <select> stays
+   in the DOM (hidden) so page code that reads .value or listens for "change"
+   keeps working. Opens down, flips up when there is no room below.
+   --------------------------------------------------------------------------- */
+.ui-combo{position:relative; width:100%;}
+.ui-combo-trigger{
+  display:flex; align-items:center; justify-content:space-between; gap:var(--space-1);
+  width:100%; min-height:48px; padding:0 var(--space-2);
+  font:400 18px/1.2 var(--font-body); color:var(--ink); text-align:left;
+  background:var(--surface-soft); border:1px solid var(--control-border); border-radius:var(--r-md);
+  cursor:pointer;
+  transition:border-color var(--dur-base) var(--ease-out);
+}
+.ui-combo-trigger:hover{border-color:var(--primary);}
+.ui-combo-trigger[aria-invalid="true"]{border-color:var(--danger);}
+.ui-combo-trigger:disabled{opacity:.5; cursor:not-allowed;}
+.ui-combo-value{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.ui-combo-value[data-placeholder="true"]{color:var(--ink-meta);}
+.ui-combo-caret{width:20px; height:20px; flex:none; transition:transform var(--dur-menu) var(--ease-out);}
+.ui-combo[data-open="true"] .ui-combo-caret{transform:rotate(180deg);}
+
+.ui-combo-pop{
+  position:absolute; left:0; right:0; z-index:50; top:calc(100% + var(--space-1));
+  display:flex; flex-direction:column; overflow:hidden;
+  background:var(--surface-card); border:1px solid var(--control-border);
+  border-radius:var(--r-md); box-shadow:var(--shadow-raised);
+  animation:ui-pop-in var(--dur-menu) var(--ease-out);
+}
+.ui-combo-pop[hidden]{display:none;}
+.ui-combo[data-flip="up"] .ui-combo-pop{top:auto; bottom:calc(100% + var(--space-1)); animation-name:ui-pop-in-up;}
+@keyframes ui-pop-in{from{opacity:0; transform:translateY(-4px);}to{opacity:1; transform:none;}}
+@keyframes ui-pop-in-up{from{opacity:0; transform:translateY(4px);}to{opacity:1; transform:none;}}
+
+.ui-combo-searchrow{padding:var(--space-1); border-bottom:1px solid var(--line); flex:none;}
+.ui-combo-search{
+  width:100%; min-height:48px; padding:0 var(--space-2);
+  font:400 18px/1.2 var(--font-body); color:var(--ink);
+  background:var(--surface-soft); border:1px solid var(--control-border); border-radius:var(--r-sm);
+}
+.ui-combo-viewport{overflow-y:auto; overscroll-behavior:contain; flex:1 1 auto; min-height:0;}
+.ui-combo-list{position:relative; margin:0; padding:0; list-style:none;}
+.ui-combo-opt,
+.ui-combo-group{
+  display:flex; align-items:center; box-sizing:border-box;
+  height:48px; padding:0 var(--space-2);
+}
+.ui-combo-list[data-virtual="true"] .ui-combo-opt,
+.ui-combo-list[data-virtual="true"] .ui-combo-group{position:absolute; left:0; right:0;}
+.ui-combo-opt{cursor:pointer; color:var(--ink); font:400 18px/1.2 var(--font-body); gap:var(--space-1); justify-content:space-between;}
+.ui-combo-opt[data-active="true"]{background:var(--tint-2);}
+.ui-combo-opt[aria-selected="true"]{font-weight:700; color:var(--primary-dark);}
+.ui-combo-opt[aria-selected="true"]::after{content:"\2713"; flex:none;}
+.ui-combo-opt[aria-disabled="true"]{opacity:.5; cursor:not-allowed;}
+.ui-combo-group{font:700 16px/1.2 var(--font-ui); color:var(--ink-soft); background:var(--surface-soft);}
+.ui-combo-empty{margin:0; padding:var(--space-2); font:400 16px/1.4 var(--font-body); color:var(--ink-soft);}
+.ui-combo-native{display:none !important;}

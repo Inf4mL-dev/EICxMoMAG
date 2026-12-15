@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Motor insurance premium calculator · EIC × MoMAG</title>
+<script>(function(){try{var t=localStorage.getItem('insme-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="../assets/css/shared.css">
+<link rel="stylesheet" href="../assets/css/components.css">
+<script src="../assets/js/ui.js"></script>
+<style>
+  :root{
+    /* Local names kept for the rest of this file, aliased to the shared theme.
+       (--line and --radius already come from shared.css and are not
+       redeclared here to avoid circular custom-property references.) */
+    --brand:var(--primary);
+    --brand-deep:var(--primary-dark);
+
+    /* Shades — brand colors mixed toward black */
+    --navy: color-mix(in srgb, var(--brand-deep) 78%, black);
+    --navy-deep: color-mix(in srgb, var(--brand-deep) 60%, black);
+    --blue: var(--brand-deep);
+
+    /* Tints — brand colors mixed toward white */
+    --gold: color-mix(in srgb, var(--brand) 55%, var(--surface));
+    --gold-soft: color-mix(in srgb, var(--brand) 12%, var(--surface));
+
+    --bg:var(--surface);
+    --card:var(--surface-card);
+    --text:var(--ink);
+    --muted:var(--ink-soft);
+    --green:var(--success);
+  }
+  *{box-sizing:border-box;}
+  [hidden]{display:none !important;}
+  body{
+    margin:0;
+    font-family:var(--font-body);
+    background:var(--bg);
+    color:var(--text);
+    display:flex;
+    justify-content:center;
+    padding:32px 16px 60px;
+  }
+  .wrap{ width:100%; max-width:560px; }
+  :focus-visible{ outline:2px solid var(--brand); outline-offset:2px; }
+
+  .topbar{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:22px;
+  }
+  .topbar .badge{
+    width:42px;height:42px;border-radius:10px;
+    background:var(--navy);
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+    overflow:hidden;
+  }
+  .topbar .badge img{ width:100%;height:100%;object-fit:cover;border-radius:10px; }
+  .topbar h1{
+    font-family:var(--font-heading);
+    font-size:19px;
+    font-weight:700;
+    color:var(--navy-deep);
+    margin:0;
+    line-height:1.3;
+  }
+  .topbar p{
+    margin:2px 0 0;
+    font-size:16px;
+    color:var(--muted);
+  }
+
+  .card{
+    background:var(--card);
+    border-radius:var(--radius);
+    border:1px solid var(--line);
+    box-shadow:0 1px 2px rgba(11,31,58,0.04), 0 8px 24px rgba(11,31,58,0.06);
+    padding:24px 24px 24px;
+    position:relative;
+  }
+
+  /* ---------- Round icon buttons (back arrow, info) ---------- */
+  .icon-btn{
+    width:40px;height:40px;flex-shrink:0;
+    border-radius:50%;
+    border:1.5px solid var(--line);
+    background:var(--surface-card);
+    color:var(--blue);
+    font-family:var(--font-heading);
+    font-weight:700;
+    font-size:16px;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    transition:background .18s ease, color .18s ease, border-color .18s ease;
+  }
+  .icon-btn svg{ width:18px;height:18px; }
+  .icon-btn:hover:not(:disabled){ background:var(--navy); color:#fff; border-color:var(--navy); }
+  .icon-btn:disabled{ opacity:.35; cursor:not-allowed; }
+  .info-btn{ position:absolute; top:20px; right:20px; }
+
+  /* ---------- Progress (Zeigarnik + goal gradient) ---------- */
+  .step-nav{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    margin-bottom:20px;
+  }
+  .step-progress{ flex:1; min-width:0; }
+  .progress-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    font-size:16px;
+    color:var(--muted);
+    margin-bottom:8px;
+    gap:8px;
+  }
+  .progress-row strong{ color:var(--text); font-weight:600; }
+  .bar{ height:6px; background:var(--line); border-radius:6px; overflow:hidden; }
+  .bar-fill{ height:100%; background:var(--blue); border-radius:6px; transition:width .3s ease; }
+
+  .choice-summary{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:18px; }
+  .summary-chip{
+    font-size:14px; font-weight:600; color:var(--blue);
+    background:var(--gold-soft); border-radius:20px; padding:5px 11px;
+  }
+
+  .step-panel{ display:none; }
+  .step-panel.active{ display:block; animation:stepFade .22s ease; }
+  @keyframes stepFade{ from{ opacity:0; transform:translateX(6px); } to{ opacity:1; transform:translateX(0); } }
+
+  .step-title{
+    font-family:var(--font-heading);
+    font-size:21px;
+    font-weight:700;
+    color:var(--navy-deep);
+    margin:0 0 18px;
+  }
+
+  .field{ margin-bottom:22px; }
+  .field-label{
+    display:block;
+    font-size:15.5px;
+    font-weight:600;
+    color:var(--text);
+    margin-bottom:8px;
+  }
+  .field-hint{ font-size:14px; color:var(--muted); margin:7px 0 0; line-height:1.5; }
+
+  input[type="text"], input[type="password"], input[type="tel"], select{
+    width:100%;
+    min-height:50px;
+    padding:11px 14px;
+    border-radius:10px;
+    border:1.5px solid var(--line);
+    font-size:18px;
+    font-family:var(--font-body);
+    color:var(--text);
+    background:var(--surface-soft);
+    transition:border-color .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  input[type="text"]:focus, input[type="password"]:focus, input[type="tel"]:focus, select:focus{
+    outline:none;
+    border-color:var(--blue);
+    box-shadow:0 0 0 3px color-mix(in srgb, var(--blue) 16%, transparent);
+    background:var(--surface-card);
+  }
+  input[type="password"]{ margin-bottom:14px; }
+
+  /* currency input */
+  .money-input{
+    display:flex; align-items:stretch;
+    border:1.5px solid var(--line); border-radius:10px;
+    background:var(--surface-soft);
+    transition:border-color .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  .money-input:focus-within{
+    border-color:var(--blue);
+    box-shadow:0 0 0 3px color-mix(in srgb, var(--blue) 16%, transparent);
+    background:var(--surface-card);
+  }
+  .money-input .prefix{
+    display:flex; align-items:center; padding:0 14px;
+    font-size:15.5px; font-weight:700; color:var(--muted);
+    border-right:1.5px solid var(--line);
+  }
+  .money-input input[type="text"]{
+    border:none; background:transparent; box-shadow:none; flex:1; min-width:0;
+    font-size:19px;
+  }
+
+  /* seats stepper (Fitts: big targets) */
+  .stepper{ display:flex; gap:10px; align-items:stretch; }
+  .stepper input[type="text"]{ text-align:center; font-size:19px; font-weight:600; }
+  .stepper-btn{
+    width:52px; flex-shrink:0; border-radius:10px;
+    border:1.5px solid var(--line); background:var(--surface-card);
+    color:var(--blue); font-size:23px; font-weight:600; cursor:pointer;
+    transition:background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .stepper-btn:hover{ background:var(--navy); color:#fff; border-color:var(--navy); }
+
+  /* quick-pick chips (Hick: a few presets, full list on request) */
+  .chip-row{ display:flex; flex-wrap:wrap; gap:8px; }
+  .chip{
+    flex:1 1 auto;
+    min-height:46px; padding:0 14px; border-radius:10px;
+    border:1.5px solid var(--line); background:var(--surface-soft);
+    color:var(--text); font-family:var(--font-body); font-size:16px; font-weight:600;
+    cursor:pointer;
+    transition:background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .chip:hover{ border-color:var(--gold); }
+  .chip[aria-checked="true"]{ background:var(--navy); border-color:var(--navy); color:#fff; }
+  #tppdl{ margin-top:10px; }
+
+  /* engine pills + cover cards (radio inputs stay focusable) */
+  .pill-group{ display:flex; gap:10px; }
+  .pill{
+    flex:1; position:relative;
+    border:1.5px solid var(--line);
+    border-radius:10px;
+    min-height:50px;
+    display:flex; align-items:center; justify-content:center;
+    text-align:center;
+    font-size:16.5px;
+    font-weight:600;
+    cursor:pointer;
+    background:var(--surface-soft);
+    transition:background .15s ease, color .15s ease, border-color .15s ease;
+    user-select:none;
+  }
+  .pill input, .cover-card input{ position:absolute; opacity:0; pointer-events:none; }
+  .pill.active{ border-color:var(--navy); background:var(--navy); color:#fff; }
+  .pill:focus-within, .cover-card:focus-within{ outline:2px solid var(--brand); outline-offset:2px; }
+
+  .cover-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:22px; }
+  @media (max-width:420px){ .cover-grid{ grid-template-columns:1fr; } }
+  .cover-card{
+    position:relative;
+    border:1.5px solid var(--line);
+    border-radius:10px;
+    padding:14px 14px;
+    min-height:76px;
+    cursor:pointer;
+    background:var(--surface-soft);
+    transition:border-color .15s ease, background .15s ease, box-shadow .15s ease;
+    user-select:none;
+  }
+  .cover-card:hover{ border-color:var(--gold); }
+  .cover-card .name{ font-size:16px; font-weight:700; color:var(--text); }
+  .cover-card .desc{ font-size:14px; color:var(--muted); margin-top:3px; line-height:1.4; }
+  .cover-card.active{
+    border-color:var(--blue);
+    background:var(--gold-soft);
+    box-shadow:0 0 0 1px var(--blue) inset;
+  }
+  .cover-card.active .name{ color:var(--navy-deep); }
+
+  /* primary action (Fitts) */
+  .calc-btn{
+    width:100%;
+    margin-top:4px;
+    min-height:54px;
+    padding:14px;
+    border:none;
+    border-radius:10px;
+    background:var(--navy);
+    color:#fff;
+    font-family:var(--font-heading);
+    font-size:18px;
+    font-weight:700;
+    letter-spacing:.01em;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    transition:transform .15s ease, background .2s ease, box-shadow .2s ease, opacity .2s ease;
+  }
+  .calc-btn:hover:not(:disabled){
+    background:var(--blue);
+    box-shadow:0 6px 18px rgba(11,31,58,0.25);
+    transform:translateY(-2px);
+  }
+  .calc-btn:active:not(:disabled){ transform:translateY(0); }
+  .calc-btn:disabled{ opacity:.45; cursor:not-allowed; }
+  .calc-btn svg{ width:18px;height:18px; }
+  .cta-hint{ text-align:center; font-size:16px; color:var(--muted); margin:10px 0 0; min-height:1.2em; }
+
+  .text-btn{
+    display:block; width:100%; margin-top:6px;
+    min-height:46px; padding:10px;
+    border:none; background:none; cursor:pointer;
+    color:var(--muted); font-family:var(--font-heading); font-weight:600; font-size:16px;
+    transition:color .15s ease;
+  }
+  .text-btn:hover{ color:var(--blue); }
+
+  .link-btn{
+    background:none; border:none; padding:10px 0; min-height:44px; cursor:pointer;
+    font-family:var(--font-body); font-size:15px; font-weight:600; color:var(--blue);
+    display:inline-flex; align-items:center; gap:6px;
+  }
+
+  .info-panel{
+    display:none;
+    background:var(--surface-soft);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:16px 16px 14px;
+    margin-bottom:20px;
+    font-size:16px;
+    color:var(--muted);
+    line-height:1.55;
+  }
+  .info-panel h4{
+    margin:0 0 6px;
+    font-size:15px;
+    font-family:var(--font-heading);
+    color:var(--navy-deep);
+  }
+  .info-panel p{ margin:0 0 8px; }
+  .info-panel ul{ margin:0 0 8px; padding-left:18px; }
+
+  /* Results (Von Restorff: the 100% cover amount is the one highlighted card) */
+  #result-screen{ display:none; }
+  .result-header{ text-align:center; margin:0 40px 18px; }
+  .result-header .tag{
+    display:inline-block;
+    background:var(--gold-soft);
+    color:var(--navy-deep);
+    font-size:14px;
+    font-weight:700;
+    padding:5px 12px;
+    border-radius:20px;
+    margin-bottom:8px;
+  }
+  .result-header h2{
+    font-family:var(--font-heading);
+    font-size:22px;
+    margin:0;
+    color:var(--navy-deep);
+  }
+
+  .amount-card{
+    border:1.5px solid var(--line);
+    border-radius:12px;
+    padding:18px 18px;
+    margin-bottom:12px;
+    background:var(--surface-soft);
+  }
+  .amount-card .label{
+    font-size:15px;
+    font-weight:600;
+    color:var(--muted);
+  }
+  .amount-card .amount{
+    font-family:var(--font-heading);
+    font-size:28px;
+    font-weight:800;
+    color:var(--navy-deep);
+    margin-top:4px;
+  }
+  .amount-card.highlight{
+    border-color:var(--blue);
+    background:var(--gold-soft);
+    box-shadow:0 0 0 1px var(--blue) inset;
+  }
+  .amount-card .amount .currency{ font-size:18px; font-weight:700; color:var(--blue); margin-right:4px; }
+
+  .breakdown-toggle{
+    background:none; border:none; padding:10px 0; min-height:44px;
+    font-family:var(--font-body);
+    font-size:15px;
+    color:var(--blue);
+    cursor:pointer;
+    font-weight:600;
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    margin:0 0 8px;
+  }
+  .breakdown{
+    display:none;
+    font-size:15px;
+    color:var(--muted);
+    background:var(--surface-soft);
+    border-radius:10px;
+    padding:12px 14px;
+    margin-bottom:18px;
+    line-height:1.6;
+  }
+  .breakdown div{ display:flex; justify-content:space-between; gap:12px; padding:3px 0; }
+  .breakdown div span:last-child{ font-weight:600; color:var(--text); }
+
+  .footnote{
+    text-align:center;
+    font-size:13.5px;
+    color:var(--muted);
+    margin-top:16px;
+  }
+
+  /* Popups */
+  @media (max-width:420px){
+    body{ padding:20px 12px 48px; }
+    .card{ padding:20px 16px; }
+    .result-header{ margin:0 34px 16px; }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ transition:none !important; animation:none !important; }
+  }
+
+  .calc-btn.wa-btn{ background:var(--success); color:#fff; margin-top:10px; }
+  .calc-btn.wa-btn:hover:not(:disabled){ background:var(--success); filter:brightness(.92); }
+  .modal-box .field-hint{ text-align:left; margin:-8px 0 12px; }
+
+  /* ---------- Print / PDF layout ---------- */
+  #printQuote{ display:none; }
+
+  @media print{
+    body *{ visibility:hidden; }
+    body{ padding:0; margin:0; background:#fff; }
+    #printQuote, #printQuote *{ visibility:visible; }
+    #printQuote{
+      display:block;
+      position:absolute;
+      top:0; left:0;
+      width:100%;
+      padding:0;
+    }
+  }
+
+  .print-page{
+    font-family:var(--font-body);
+    color:#22262E;
+    font-size:16px;
+    line-height:1.5;
+    padding:10px 4px;
+  }
+  .print-letterhead{
+    display:flex;
+    align-items:center;
+    gap:16px;
+    border-bottom:2.5px solid var(--navy);
+    padding-bottom:14px;
+    margin-bottom:14px;
+  }
+  .print-letterhead img{ height:52px; width:auto; flex-shrink:0; }
+  .print-company-name{
+    font-family:var(--font-heading);
+    font-size:19px;
+    font-weight:800;
+    color:var(--navy-deep);
+    margin:0 0 3px;
+  }
+  .print-company-info div{ font-size:13px; color:var(--muted); }
+  .print-reference{
+    text-align:right;
+    font-size:13.5px;
+    font-style:italic;
+    color:var(--muted);
+    margin-bottom:6px;
+  }
+  .print-title{
+    font-family:var(--font-heading);
+    font-size:19px;
+    font-weight:800;
+    color:var(--navy-deep);
+    text-align:center;
+    letter-spacing:.03em;
+    margin:0 0 16px;
+  }
+  .print-meta-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:6px 18px;
+    margin-bottom:18px;
+    font-size:14px;
+  }
+  .print-meta-grid div strong{ color:var(--navy-deep); }
+  .print-section-title{
+    font-family:var(--font-heading);
+    font-size:15px;
+    font-weight:700;
+    color:var(--navy-deep);
+    margin:18px 0 8px;
+  }
+  table.print-table{
+    width:100%;
+    border-collapse:collapse;
+    margin-bottom:6px;
+    font-size:14px;
+  }
+  table.print-table th, table.print-table td{
+    border:1px solid var(--line);
+    padding:7px 10px;
+    text-align:left;
+  }
+  table.print-table th{
+    background:var(--surface-soft);
+    font-family:var(--font-heading);
+    font-weight:700;
+    color:var(--navy-deep);
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:.03em;
+  }
+  table.print-table td.amt{ text-align:right; font-weight:700; color:var(--navy-deep); }
+  ul.print-list{ margin:0 0 10px; padding-left:20px; }
+  ul.print-list li{ margin-bottom:4px; }
+  .print-footer{
+    margin-top:24px;
+    padding-top:10px;
+    border-top:1px solid var(--line);
+    font-size:12.5px;
+    color:var(--muted);
+    text-align:center;
+  }
+
+
+  /* ---------- shared design system overrides ---------- */
+  body{ padding:24px 16px 60px; }
+  .topbar{ margin-bottom:24px; }
+  .topbar h1{ font-size:32px; line-height:1.15; color:var(--ink); }
+  .topbar p{ margin:8px 0 0; font-size:18px; }
+  .card{ border-radius:var(--r-lg); border:1px solid var(--card-edge); box-shadow:none; padding:24px; }
+  .icon-btn{ width:44px; height:44px; border:1px solid var(--control-border); }
+  .icon-btn svg{ width:20px; height:20px; }
+  .info-btn{ top:16px; right:16px; }
+  .step-nav{ gap:16px; margin-bottom:24px; align-items:flex-start; }
+  .step-progress{ flex:1; min-width:0; }
+  .step-progress .ui-stepper{ margin:0; }
+  .summary-chip{ font-size:16px; padding:4px 16px; border-radius:var(--r-pill); }
+  .choice-summary{ gap:8px; margin-bottom:16px; }
+  .step-panel.active{ animation-duration:var(--dur-base); }
+  .field{ margin-bottom:24px; }
+  .field-label{ font-size:16px; }
+  .field-hint{ font-size:16px; }
+  input[type="text"], input[type="password"], input[type="tel"], select{
+    border:1px solid var(--control-border); border-radius:var(--r-md); min-height:48px; padding:0 16px;
+  }
+  input[type="text"]:hover, input[type="password"]:hover, input[type="tel"]:hover, select:hover{ border-color:var(--primary); }
+  input[type="text"]:focus-visible, input[type="password"]:focus-visible, input[type="tel"]:focus-visible, select:focus-visible{ outline:2px solid var(--focus); outline-offset:2px; }
+  .money-input{ border:1px solid var(--control-border); border-radius:var(--r-md); }
+  .money-input .prefix{ font-size:18px; border-right:1px solid var(--control-border); }
+  .money-input input[type="text"]:focus-visible{ outline:none; }
+  .stepper-btn{ width:48px; border:1px solid var(--control-border); border-radius:var(--r-md); }
+  .chip-row{ gap:8px; }
+  .chip{ border:1px solid var(--control-border); border-radius:var(--r-md); font-size:18px; min-height:48px; }
+  .chip:hover{ border-color:var(--primary); }
+  .pill{ border:1px solid var(--control-border); border-radius:var(--r-md); font-size:18px; min-height:48px; }
+  .cover-grid{ gap:8px; }
+  .cover-card{ border:1px solid var(--control-border); border-radius:var(--r-md); }
+  .cover-card .desc{ font-size:16px; }
+  .cover-card:hover{ border-color:var(--primary); }
+  .cta-hint{ font-size:16px; }
+  .info-panel{ font-size:16px; border-radius:var(--r-md); }
+  .info-panel h4{ font-size:18px; }
+  .result-header .tag{ font-size:16px; border-radius:var(--r-pill); }
+  .amount-card{ border:1px solid var(--control-border); border-radius:var(--r-md); }
+  .amount-card.highlight{ border-color:var(--primary-dark); }
+  .amount-card .label{ font-size:16px; }
+  .amount-card .ui-btn-text{ margin-top:8px; padding:0; min-height:44px; font-size:18px; }
+  .breakdown{ font-size:16px; border-radius:var(--r-md); }
+  .breakdown-toggle, .link-btn{ font-size:18px; }
+  .text-btn{ min-height:48px; font-size:18px; font-family:var(--font-ui); }
+  .modal-error{ display:none; color:var(--danger); font-size:16px; font-weight:600; margin:0 0 8px; text-align:left; }
+  .ui-dialog .field-hint{ margin:0 0 8px; }
+  .ui-dialog input[type="text"], .ui-dialog input[type="tel"], .ui-dialog input[type="password"]{ margin-bottom:8px; }
+  .ui-dialog .calc-btn{ margin-top:8px; }
+  #formError{ margin-bottom:16px; }
+  #formError ul{ margin:8px 0 0; padding-left:16px; }
+  #formError p{ margin:4px 0 0; }
+
+  /* Primary action: 48px pill, satin fill, 1px rim, lit top edge, shadow falls down */
+  .calc-btn{
+    min-height:48px; padding:0 24px; border:1px solid var(--btn-rim); border-radius:var(--r-pill);
+    background:linear-gradient(180deg,var(--btn-top),var(--btn-bot)); color:#fff;
+    font:600 19px/1.2 var(--font-ui); letter-spacing:0; gap:10px;
+    box-shadow:inset 0 1px 0 var(--btn-edge), 0 8px 24px var(--btn-shadow);
+    transition:transform var(--dur-press) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-out);
+  }
+  .calc-btn:hover:not(:disabled){
+    background:linear-gradient(180deg,var(--btn-top),var(--btn-bot)); transform:none;
+    border-color:color-mix(in srgb,var(--btn-rim) 40%,#fff);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.34), 0 0 0 3px color-mix(in srgb,var(--primary) 30%,transparent), 0 8px 24px var(--btn-shadow);
+  }
+  .calc-btn:active:not(:disabled){ transform:translateY(1px); box-shadow:inset 0 1px 0 var(--btn-edge), 0 4px 12px var(--btn-shadow); }
+  .calc-btn:disabled{ opacity:.5; box-shadow:none; }
+  .calc-btn svg{ width:20px; height:20px; }
+  .calc-btn.wa-btn{
+    background:linear-gradient(180deg,var(--wa-top),var(--wa-bot)); border-color:var(--wa-rim); margin-top:8px;
+    box-shadow:inset 0 1px 0 var(--btn-edge), 0 8px 24px var(--wa-shadow);
+  }
+  .calc-btn.wa-btn:hover:not(:disabled){ background:linear-gradient(180deg,var(--wa-top),var(--wa-bot)); filter:none; }
+</style>
+</head>
+<body>
+<script src="../assets/js/site-nav.js"></script>
+<div class="wrap">
+
+  <div class="topbar">
+    <div>
+      <h1>Motor insurance premium calculator</h1>
+      <p>Estimate the premium by cover type.</p>
+    </div>
+  </div>
+
+  <!-- FORM SCREEN -->
+  <div class="card" id="form-screen">
+
+    <div class="step-nav">
+      <button class="uv-back" id="stepBackBtn" type="button" aria-label="Go back to previous step" disabled><span class="uv-back-box"><span class="uv-back-elem"><svg viewBox="0 0 46 40" aria-hidden="true"><path d="M46 20.038c0-.7-.3-1.5-.8-2.1l-16-17c-1.1-1-3.2-1.4-4.4-.3-1.2 1.1-1.2 3.3 0 4.4l11.3 11.9H3c-1.7 0-3 1.3-3 3s1.3 3 3 3h33.1l-11.3 11.9c-1 1-1.2 3.3 0 4.4 1.2 1.1 3.3.8 4.4-.3l16-17c.5-.5.8-1.1.8-1.9z"/></svg></span><span class="uv-back-elem"><svg viewBox="0 0 46 40" aria-hidden="true"><path d="M46 20.038c0-.7-.3-1.5-.8-2.1l-16-17c-1.1-1-3.2-1.4-4.4-.3-1.2 1.1-1.2 3.3 0 4.4l11.3 11.9H3c-1.7 0-3 1.3-3 3s1.3 3 3 3h33.1l-11.3 11.9c-1 1-1.2 3.3 0 4.4 1.2 1.1 3.3.8 4.4-.3l16-17c.5-.5.8-1.1.8-1.9z"/></svg></span></span></button>
+      <div class="step-progress"><ol id="stepperUi" aria-label="Progress"></ol></div>
+      <button class="icon-btn" id="infoToggle" type="button" aria-label="How this is calculated" aria-expanded="false">?</button>
+    </div>
+
+    <div class="info-panel" id="infoPanel">
+      <h4>How this works</h4>
+      <p>Third Party Premium = Base TP rate + Extra Seat Loading (seats above 5) + Extra TPPDL loading (limits above GH₵ 8,000: GH₵ 20 per extra 1,000 for all vehicle types).</p>
+      <p>Own Damage = Sum Insured × rate (rate depends on cover type and ICE/EV). Excess Buy Back (only for 100% cover) = 10% of Own Damage for private vehicles, motorcycles and motor tricycles/quadricycles, and 15% for other commercial vehicles.</p>
+      <ul>
+        <li><strong>Third Party</strong> — Third Party Premium only</li>
+        <li><strong>Third Party Amplified</strong> — Third Party Premium + a fixed loading (not available for motorcycles and motor tricycles/quadricycles)</li>
+        <li><strong>Fire &amp; Theft / Comprehensive</strong> — Own Damage + Third Party Premium (90% cover), or Own Damage + Excess Buy Back + Third Party Premium (100% cover)</li>
+      </ul>
+    </div>
+
+    <div class="ui-notice" id="formError" data-tone="danger" role="alert" tabindex="-1" hidden><span data-ic="alert"></span><div><strong id="formErrorTitle">Missing information</strong><p id="formErrorSub"></p><ul id="formErrorList"></ul></div></div>
+
+    <div class="choice-summary" id="choiceSummary" hidden></div>
+
+    <!-- STEP 1: Cover Type -->
+    <div class="step-panel active" data-step="1">
+      <h2 class="step-title">Choose a cover type</h2>
+      <div class="cover-grid" id="coverGrid">
+        <label class="cover-card active" data-val="TP">
+          <input type="radio" name="cover" value="TP" checked>
+          <div class="name">Third Party</div>
+          <div class="desc">Legal minimum cover</div>
+        </label>
+        <label class="cover-card" data-val="TPA">
+          <input type="radio" name="cover" value="TPA">
+          <div class="name">Third Party Amplified</div>
+          <div class="desc">Third Party + extra liability cover</div>
+        </label>
+        <label class="cover-card" data-val="TPFT">
+          <input type="radio" name="cover" value="TPFT">
+          <div class="name">Third Party Fire &amp; Theft</div>
+          <div class="desc">Adds fire &amp; theft protection</div>
+        </label>
+        <label class="cover-card" data-val="COMP">
+          <input type="radio" name="cover" value="COMP">
+          <div class="name">Comprehensive</div>
+          <div class="desc">Full own-damage cover</div>
+        </label>
+      </div>
+
+      <button class="calc-btn step-next-btn" type="button">
+        Continue to vehicle
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <!-- STEP 2: Vehicle Type + Seating & TPPDL -->
+    <div class="step-panel" data-step="2">
+      <h2 class="step-title">Vehicle and seating</h2>
+
+      <div class="field">
+        <label class="field-label" for="vtSelect">Vehicle type</label>
+        <select id="vtSelect"></select>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="seats">Number of seats</label>
+        <div class="stepper">
+          <button class="stepper-btn" id="seatsMinus" type="button" aria-label="One fewer seat">&minus;</button>
+          <input type="text" id="seats" inputmode="numeric" autocomplete="off" placeholder="e.g. 5">
+          <button class="stepper-btn" id="seatsPlus" type="button" aria-label="One more seat">+</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label" id="tppdlLabel">Third party property damage limit (TPPDL)</span>
+        <div class="chip-row" id="tppdlChips" role="radiogroup" aria-labelledby="tppdlLabel">
+          <button type="button" class="chip" role="radio" aria-checked="true" data-val="8000">8,000 (normal)</button>
+          <button type="button" class="chip" role="radio" aria-checked="false" data-val="10000">10,000</button>
+          <button type="button" class="chip" role="radio" aria-checked="false" data-val="15000">15,000</button>
+          <button type="button" class="chip" role="radio" aria-checked="false" data-val="20000">20,000</button>
+          <button type="button" class="chip" role="radio" aria-checked="false" id="tppdlOther">Other</button>
+        </div>
+        <select id="tppdl" aria-label="TPPDL amount" hidden></select>
+      </div>
+
+      <button class="calc-btn step-next-btn" id="step2Next" type="button" disabled>
+        Continue to value
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <p class="cta-hint" id="hint2" aria-live="polite">Enter the number of seats to continue.</p>
+    </div>
+
+    <!-- STEP 3: Sum Insured (conditional) + Engine Type + Discount + Calculate -->
+    <div class="step-panel" data-step="3">
+      <h2 class="step-title">Value and engine</h2>
+
+      <div class="field" id="sumInsuredSection">
+        <label class="field-label" for="sumInsured">Sum insured</label>
+        <div class="money-input">
+          <span class="prefix">GH₵</span>
+          <input type="text" id="sumInsured" inputmode="decimal" autocomplete="off" placeholder="e.g. 150,000">
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label" id="engineLabel">Is this vehicle ICE or electric?</span>
+        <div class="pill-group" id="enginePills" role="radiogroup" aria-labelledby="engineLabel">
+          <label class="pill active" data-val="ICE"><input type="radio" name="engine" value="ICE" checked>ICE</label>
+          <label class="pill" data-val="EV"><input type="radio" name="engine" value="EV">EV</label>
+        </div>
+      </div>
+
+      <div class="field" id="discountSection" style="display:none;">
+        <label class="field-label" for="discount">Discount <span style="font-weight:400;color:var(--muted);font-size:14px;">(optional, applies to own damage only)</span></label>
+        <select id="discount"></select>
+        <p class="field-hint" id="discountMaxNote"></p>
+      </div>
+
+      <div id="discountLockedRow">
+        <button type="button" class="link-btn" id="discountUnlockLink">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 018 0v4" stroke-linecap="round"/></svg>
+          Have a discount code?
+        </button>
+      </div>
+
+      <button class="calc-btn" id="calcBtn" type="button" style="margin-top:14px;">
+        Calculate premium
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v1.2M12 14.8V16M8 12h1.2M14.8 12H16" stroke-linecap="round"/></svg>
+      </button>
+      <p class="cta-hint" id="hint3" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div class="card" id="result-screen">
+    <button class="icon-btn info-btn" id="infoToggleResult" type="button" aria-label="View calculation breakdown">?</button>
+    <div class="result-header">
+      <span class="tag" id="resultTag">Cover Type</span>
+      <h2 id="resultTitle">Premium Estimate</h2>
+    </div>
+
+    <div id="resultBody"></div>
+
+    <div class="ui-notice" data-tone="neutral" style="margin:0 0 16px"><span data-ic="info"></span><p>Estimate only. The final premium is subject to underwriting review.</p></div>
+    <button class="calc-btn" id="downloadBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Print or share quote
+    </button>
+    <button class="text-btn" id="backBtn" type="button">Back to calculator</button>
+  </div>
+
+</div>
+
+<dialog class="ui-dialog" id="dlg" aria-labelledby="dlg-t-cust">
+  <div data-panel="cust" hidden>
+    <div class="ui-dialog-head"><div><h2 class="ui-dialog-title" id="dlg-t-cust">Customer details</h2><p class="ui-dialog-sub">Enter the name to print or share the quote.</p></div><button type="button" class="ui-icon-btn" data-close aria-label="Close dialog"><span data-ic="close"></span></button></div>
+    <div>
+      <label class="field-label" for="custName">Name</label>
+      <input type="text" id="custName" placeholder="e.g. Kwame Mensah" data-autofocus>
+      <p class="modal-error" id="custErrorMsg" role="alert">Please enter the customer name.</p>
+    </div>
+    <button class="calc-btn" id="custConfirm" type="button">Print to PDF</button>
+    <button class="calc-btn wa-btn" id="custShare" type="button">Share on WhatsApp</button>
+    <button class="text-btn" id="custCancel" type="button" data-close>Cancel</button>
+  </div>
+  <div data-panel="share" hidden>
+    <div class="ui-dialog-head"><div><h2 class="ui-dialog-title" id="dlg-t-share">Use a WhatsApp number</h2><p class="ui-dialog-sub">Which WhatsApp number should receive the quote?</p></div><button type="button" class="ui-icon-btn" data-close aria-label="Close dialog"><span data-ic="close"></span></button></div>
+    <label class="field-label" for="sharePhone">WhatsApp number</label>
+    <input type="tel" id="sharePhone" inputmode="tel" autocomplete="tel" placeholder="e.g. 0551234567" data-autofocus>
+    <p class="field-hint">A Ghana number, for example 0551234567 or +233 55 123 4567</p>
+    <p class="modal-error" id="shareErr" role="alert">Enter a Ghana number, for example 0551234567 or +233 55 123 4567.</p>
+    <button class="calc-btn wa-btn" id="shareSend" type="button">Send on WhatsApp</button>
+    <button class="text-btn" id="shareBack" type="button">Back</button>
+  </div>
+  <div data-panel="disc" hidden>
+    <div class="ui-dialog-head"><div><h2 class="ui-dialog-title" id="dlg-t-disc">Enter discount code</h2><p class="ui-dialog-sub">Enter the password to unlock the discount field.</p></div><button type="button" class="ui-icon-btn" data-close aria-label="Close dialog"><span data-ic="close"></span></button></div>
+    <label class="field-label" for="discPassword">Password</label>
+    <input type="password" id="discPassword" placeholder="Password" data-autofocus>
+    <p class="modal-error" id="discErrorMsg" role="alert">Incorrect password. Try again.</p>
+    <button class="calc-btn" id="discConfirm" type="button">Unlock discount</button>
+  </div>
+</dialog>
+
+<!-- PRINTABLE QUOTE TEMPLATE (hidden on screen, shown only when printing) -->
+<div id="printQuote">
+  <div class="print-page">
+    <div class="print-letterhead">
+      <img src="https://scinsurance.my.enterprisegroup.net.gh/assets/Uploads/enterprise-insurance__ScaleWidthWzQwMF0.png" alt="Enterprise Insurance logo"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTPkhbVh8CAJvXh5BuywXgrv3Cf_rmiGGIFpDxnOtayaQ&s=10" data-backup="../../public/images/momag-logo.png" alt="MoMAG" style="height:50px;width:auto;margin-left:16px" onerror="mmLogoErr(this)">
+      <div class="print-company-info">
+        <p class="print-company-name">Enterprise Insurance</p>
+        <div>Advantage Place Mayor Road, Ridge West, Accra, Ghana</div>
+        <div>+233 (0)30 2634777</div>
+        <div>info.insurance@enterprisegroup.com.gh &nbsp;|&nbsp; www.myenterprisegroup.io/gh-insurance/</div>
+      </div>
+    </div>
+
+    <div class="print-reference">Reference: <span id="pRef"></span></div>
+    <h2 class="print-title">MOTOR INSURANCE QUOTE</h2>
+
+    <div class="print-meta-grid">
+      <div><strong>Customer Name:</strong> <span id="pName"></span></div>
+      
+      
+      <div><strong>Tracking ID:</strong> <span id="pTrackId"></span></div>
+      <div><strong>Quote Date:</strong> <span id="pQuoteDate"></span></div>
+      <div><strong>Policy Start Date:</strong> <span id="pStart"></span></div>
+      <div><strong>Policy End Date:</strong> <span id="pEnd"></span></div>
+    </div>
+
+    <p class="print-section-title">Vehicle Details</p>
+    <table class="print-table">
+      <tr><td>Vehicle Type</td><td id="pVehType"></td></tr>
+      <tr><td>Engine Type</td><td id="pEngine"></td></tr>
+      <tr id="pSIRow"><td>Vehicle Value (Sum Insured)</td><td id="pSI"></td></tr>
+      <tr><td>Number of Seats</td><td id="pSeats"></td></tr>
+      <tr><td>Third Party Property Damage Limit</td><td id="pTppdl"></td></tr>
+    </table>
+
+    <p class="print-section-title">Insurance Package</p>
+    <table class="print-table">
+      <thead><tr><th>Cover Type</th><th>Coverage Description</th><th>Amount (GH₵)</th></tr></thead>
+      <tbody id="pPackageRows"></tbody>
+    </table>
+
+    <p class="print-section-title">Subjectivities</p>
+    <ul class="print-list" id="pSubjectivities"></ul>
+
+    <div id="pEvSection"></div>
+
+    <div class="print-footer">This is a computer-generated quote and does not require a signature. Estimate only — final premium is subject to underwriting review.</div>
+  </div>
+</div>
+
+<script>
+// ---------- Vehicle Type data ----------
+// type: Private / Commercial | TP: base third party premium
+// RC_ICE/RC_EV: comprehensive rate | RF_ICE/RF_EV: fire & theft rate | ES: extra seat loading rate
+// rateClass (optional): when set to "Private", the vehicle keeps its own type
+// (and its discount cap) but uses the private Excess Buy Back (10%).
+// The TPPDL loading is a flat 2% (GH₵ 20 per extra 1,000) for all vehicles.
+const VT_DATA = {
+  "Private Individual":        { type:"Private",    TP:557,  RC_ICE:0.0500, RC_EV:0.0625, RF_ICE:0.0100, RF_EV:0.0125, ES:15.00 },
+  "Private Corporate":         { type:"Commercial",  TP:557,  RC_ICE:0.0600, RC_EV:0.0750, RF_ICE:0.0150, RF_EV:0.0188, ES:15.00 },
+  "Taxi":                      { type:"Commercial",  TP:744,  RC_ICE:0.0700, RC_EV:0.0875, RF_ICE:0.0180, RF_EV:0.0225, ES:25.00 },
+  "Hiring Cars":                { type:"Commercial",  TP:744,  RC_ICE:0.0700, RC_EV:0.0875, RF_ICE:0.0180, RF_EV:0.0225, ES:25.00 },
+  "Uber / Ride Hailing":        { type:"Commercial",  TP:744,  RC_ICE:0.0700, RC_EV:0.0875, RF_ICE:0.0180, RF_EV:0.0225, ES:25.00 },
+  "Mini Bus":                   { type:"Commercial",  TP:744,  RC_ICE:0.0700, RC_EV:0.0875, RF_ICE:0.0180, RF_EV:0.0225, ES:25.00 },
+  "Maxi Bus":                   { type:"Commercial",  TP:744,  RC_ICE:0.0700, RC_EV:0.0875, RF_ICE:0.0180, RF_EV:0.0225, ES:25.00 },
+  "Motor Cycle":                { type:"Commercial",  rateClass:"Private", TP:331,  RC_ICE:0.0300, RC_EV:0.0350, RF_ICE:0.0300, RF_EV:0.0350, ES:25.00 },
+  "Motor Tricycle / Quadricycle": { type:"Commercial", rateClass:"Private", TP:431, RC_ICE:0.0300, RC_EV:0.0350, RF_ICE:0.0300, RF_EV:0.0350, ES:25.00 },
+  "Ambulance / Hearse":         { type:"Commercial",  TP:733,  RC_ICE:0.0700, RC_EV:0.0875, RF_ICE:0.0150, RF_EV:0.0188, ES:15.00 },
+  "Own Goods (Z.300)":          { type:"Commercial",  TP:761,  RC_ICE:0.0400, RC_EV:0.0500, RF_ICE:0.0100, RF_EV:0.0125, ES:25.00 },
+  "Art / Tankers":               { type:"Commercial",  TP:1052, RC_ICE:0.0800, RC_EV:0.1000, RF_ICE:0.0200, RF_EV:0.0250, ES:25.00 },
+  "Gen. Cartage (Z.301)":       { type:"Commercial",  TP:893,  RC_ICE:0.0600, RC_EV:0.0750, RF_ICE:0.0150, RF_EV:0.0188, ES:25.00 },
+  "Z.802 On Site":              { type:"Commercial",  TP:431,  RC_ICE:0.0150, RC_EV:0.0188, RF_ICE:0.0025, RF_EV:0.0031, ES:25.00 },
+  "Z.802 On Road":              { type:"Commercial",  TP:733,  RC_ICE:0.0300, RC_EV:0.0375, RF_ICE:0.0075, RF_EV:0.0094, ES:25.00 },
+  "GW1 Class 1 (Fitters)":      { type:"Commercial",  TP:607,  RC_ICE:0.0500, RC_EV:0.0625, RF_ICE:0.0075, RF_EV:0.0094, ES:25.00 },
+  "GW1 Class 2 (Garages)":      { type:"Commercial",  TP:744,  RC_ICE:0.0600, RC_EV:0.0750, RF_ICE:0.0100, RF_EV:0.0125, ES:25.00 },
+  "GW1 Class 3 (Clearers)":     { type:"Commercial",  TP:920,  RC_ICE:0.0700, RC_EV:0.0875, RF_ICE:0.0150, RF_EV:0.0188, ES:25.00 }
+};
+
+const COVER_NAMES = {
+  TP:"Third Party",
+  TPA:"Third Party Amplified",
+  TPFT:"Third Party Fire & Theft",
+  COMP:"Comprehensive"
+};
+
+// Vehicle types that cannot take Third Party Amplified cover.
+const AMPLIFIED_NOT_ALLOWED = ["Motor Cycle", "Motor Tricycle / Quadricycle"];
+const AMPLIFIED_MSG = "Third Party Amplified is not available for motorcycles and motor tricycle/Quadricycle";
+
+// Vehicle types grouped for the dropdown (Miller: chunked, scannable list)
+const VT_GROUPS = [
+  ["Private & corporate",              ["Private Individual","Private Corporate"]],
+  ["Passenger transport",              ["Taxi","Hiring Cars","Uber / Ride Hailing","Mini Bus","Maxi Bus"]],
+  ["Two & three wheelers",             ["Motor Cycle","Motor Tricycle / Quadricycle"]],
+  ["Goods & special vehicles",         ["Ambulance / Hearse","Own Goods (Z.300)","Art / Tankers","Gen. Cartage (Z.301)"]],
+  ["Site, garage & trade (Z.802, GW1)",["Z.802 On Site","Z.802 On Road","GW1 Class 1 (Fitters)","GW1 Class 2 (Garages)","GW1 Class 3 (Clearers)"]]
+];
+
+const $ = id => document.getElementById(id);
+const parseNum = v => parseFloat(String(v).replace(/,/g,'')) || 0;
+
+// True when a vehicle should use the private Excess Buy Back (10%).
+function usesPrivateRates(vt){
+  if(!vt) return false;
+  return vt.rateClass ? vt.rateClass === "Private" : vt.type === "Private";
+}
+
+// ---------- Comma-formatted number inputs ----------
+// maxDecimals = 0 gives whole numbers only. maxInt caps the digits before the decimal point.
+function attachCommaFormat(input, maxDecimals, maxInt){
+  const keep = maxDecimals > 0 ? /[\d.]/ : /\d/;
+  input.addEventListener('input', () => {
+    const old = input.value;
+    const caret = input.selectionStart === null ? old.length : input.selectionStart;
+
+    // Digits (and the dot) to the right of the caret stay constant while commas change.
+    let after = 0;
+    for (let i = caret; i < old.length; i++) if (keep.test(old[i])) after++;
+
+    let raw = old.replace(maxDecimals > 0 ? /[^\d.]/g : /[^\d]/g, '');
+    const dot = raw.indexOf('.');
+    if (dot !== -1) raw = raw.slice(0, dot + 1) + raw.slice(dot + 1).replace(/\./g, '');
+
+    let intPart = dot === -1 ? raw : raw.slice(0, dot);
+    let decPart = dot === -1 ? null : raw.slice(dot + 1, dot + 1 + maxDecimals);
+
+    intPart = intPart.replace(/^0+(?=\d)/, '');
+    if (maxInt) intPart = intPart.slice(0, maxInt);
+    if (intPart === '' && decPart !== null) intPart = '0';
+
+    const out = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (decPart !== null ? '.' + decPart : '');
+    input.value = out;
+
+    let pos = out.length, seen = 0;
+    while (pos > 0 && seen < after) {
+      pos--;
+      if (keep.test(out[pos])) seen++;
+    }
+    if (document.activeElement === input) input.setSelectionRange(pos, pos);
+  });
+}
+
+// ---------- Shared UI helpers ----------
+const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.querySelectorAll('[data-ic]').forEach(n => { n.outerHTML = UI.icon(n.getAttribute('data-ic')); });
+const dlg = $('dlg');
+UI.dialog.wire(dlg);
+function showOv(name, trigger){
+  if(!dlg.open) UI.dialog.open(dlg, trigger);
+  dlg.setAttribute('aria-labelledby', 'dlg-t-' + name);
+  UI.dialog.panel(dlg, name);
+}
+function hideOv(){ UI.dialog.close(dlg); }
+const stepperUi = UI.stepper($('stepperUi'), ['Cover type', 'Vehicle and seating', 'Value and engine']);
+
+// ---------- Populate dropdowns ----------
+const vtSelect = $('vtSelect');
+const placed = new Set();
+VT_GROUPS.forEach(([label, names]) => {
+  const group = document.createElement('optgroup');
+  group.label = label;
+  names.forEach(name => {
+    if(!VT_DATA[name]) return;
+    const opt = document.createElement('option');
+    opt.value = name; opt.textContent = name;
+    group.appendChild(opt);
+    placed.add(name);
+  });
+  vtSelect.appendChild(group);
+});
+// Safety net: any vehicle type not listed in a group still appears.
+const leftovers = Object.keys(VT_DATA).filter(n => !placed.has(n));
+if(leftovers.length){
+  const group = document.createElement('optgroup');
+  group.label = 'Other';
+  leftovers.forEach(name => {
+    const opt = document.createElement('option');
+    opt.value = name; opt.textContent = name;
+    group.appendChild(opt);
+  });
+  vtSelect.appendChild(group);
+}
+
+const tppdlSelect = $('tppdl');
+for(let val=8000; val<=30000; val+=1000){
+  const opt = document.createElement('option');
+  opt.value = val;
+  opt.textContent = val===8000 ? "Normal (GH₵ 8,000)" : "GH₵ " + val.toLocaleString();
+  tppdlSelect.appendChild(opt);
+}
+UI.enhanceSelect(vtSelect, { searchPlaceholder:'Search vehicle types' });
+const tppdlCombo = UI.enhanceSelect(tppdlSelect, { label:'TPPDL amount', searchPlaceholder:'Search amounts' });
+UI.radioGroup($('tppdlChips'));
+
+// ---------- TPPDL: quick chips, full list under "Other" ----------
+const QUICK_TPPDL = ['8000','10000','15000','20000'];
+let tppdlOtherOpen = false;
+
+function syncTppdlUI(){
+  const v = tppdlSelect.value;
+  const showOther = tppdlOtherOpen || !QUICK_TPPDL.includes(v);
+  document.querySelectorAll('#tppdlChips .chip[data-val]').forEach(c => {
+    c.setAttribute('aria-checked', String(!showOther && c.dataset.val === v));
+  });
+  $('tppdlOther').setAttribute('aria-checked', String(showOther));
+  tppdlCombo.root.hidden = !showOther;
+}
+
+$('tppdlChips').addEventListener('click', (e)=>{
+  const chip = e.target.closest('.chip');
+  if(!chip) return;
+  if(chip.id === 'tppdlOther'){
+    tppdlOtherOpen = true;
+    syncTppdlUI();
+    tppdlCombo.trigger.focus();
+    return;
+  }
+  tppdlOtherOpen = false;
+  tppdlSelect.value = chip.dataset.val;
+  syncTppdlUI();
+});
+tppdlSelect.addEventListener('change', syncTppdlUI);
+tppdlSelect.value = '8000';
+syncTppdlUI();
+
+// ---------- Discount dropdown (separate tier lists by vehicle category) ----------
+const DISCOUNT_TIERS_PRIVATE = [5,10,15,20,25,30,35,45,50];
+const DISCOUNT_TIERS_COMMERCIAL = [5,10,15,20,25];
+const DISCOUNT_MAX_PRIVATE = 50;
+const DISCOUNT_MAX_COMMERCIAL = 25;
+const discountSelectEl = $('discount');
+const discountMaxNote = $('discountMaxNote');
+
+function currentDiscountMax(){
+  const vt = VT_DATA[vtSelect.value];
+  const isPrivate = vt && vt.type === "Private";
+  return isPrivate ? DISCOUNT_MAX_PRIVATE : DISCOUNT_MAX_COMMERCIAL;
+}
+
+function populateDiscountOptions(){
+  const vt = VT_DATA[vtSelect.value];
+  const isPrivate = vt && vt.type === "Private";
+  const tiers = isPrivate ? DISCOUNT_TIERS_PRIVATE : DISCOUNT_TIERS_COMMERCIAL;
+  const max = isPrivate ? DISCOUNT_MAX_PRIVATE : DISCOUNT_MAX_COMMERCIAL;
+  const prevValue = discountSelectEl.value;
+
+  discountSelectEl.innerHTML = '';
+  const noneOpt = document.createElement('option');
+  noneOpt.value = '';
+  noneOpt.textContent = 'No discount';
+  discountSelectEl.appendChild(noneOpt);
+
+  tiers.forEach(v=>{
+    const opt = document.createElement('option');
+    opt.value = v;
+    opt.textContent = v + '%';
+    discountSelectEl.appendChild(opt);
+  });
+
+  const stillValid = Array.from(discountSelectEl.options).some(o => o.value === prevValue);
+  discountSelectEl.value = stillValid ? prevValue : '';
+
+  if(discountMaxNote){
+    discountMaxNote.textContent = `Maximum discount for this vehicle category is ${max}%.`;
+  }
+}
+populateDiscountOptions();
+vtSelect.addEventListener('change', populateDiscountOptions);
+
+// ---------- Seats: comma format + stepper ----------
+const seatsEl = $('seats');
+const sumInsuredEl = $('sumInsured');
+attachCommaFormat(seatsEl, 0, 3);
+attachCommaFormat(sumInsuredEl, 2, 12);
+
+function seatsValue(){ return Math.floor(parseNum(seatsEl.value)); }
+function setSeats(n){
+  seatsEl.value = n > 0 ? String(n) : '';
+  seatsEl.dispatchEvent(new Event('input', { bubbles:true }));
+}
+$('seatsMinus').addEventListener('click', ()=>{
+  const cur = seatsValue();
+  if(cur > 1) setSeats(cur - 1);
+});
+$('seatsPlus').addEventListener('click', ()=>{
+  setSeats(Math.min(seatsValue() + 1, 999));
+});
+
+// ---------- Error / warning modal helper ----------
+// Defaults keep the original "Missing information" wording; pass a title and
+// subtitle to reuse the same popup as a plain warning.
+function showErrorModal(errors, title, sub){
+  $('formErrorTitle').textContent = title || 'Missing information';
+  const subText = sub === undefined ? 'Fix the following before calculating:' : sub;
+  $('formErrorSub').textContent = subText;
+  $('formErrorSub').hidden = !subText;
+  $('formErrorList').innerHTML = errors.map(e => `<li>${e}</li>`).join('');
+  const box = $('formError');
+  box.hidden = false;
+  box.scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth', block: 'center' });
+  box.focus({ preventScroll: true });
+  if(errors.some(e => /seats/i.test(e))) seatsEl.setAttribute('aria-invalid', 'true');
+}
+function hideFormError(){ $('formError').hidden = true; seatsEl.removeAttribute('aria-invalid'); }
+
+// ---------- Third Party Amplified restriction ----------
+function selectedCover(){
+  const el = document.querySelector('input[name="cover"]:checked');
+  return el ? el.value : '';
+}
+function amplifiedBlocked(){
+  return selectedCover() === 'TPA' && AMPLIFIED_NOT_ALLOWED.includes(vtSelect.value);
+}
+
+// ---------- Cover and engine selection (radio inputs stay keyboard-focusable) ----------
+document.querySelectorAll('#enginePills input').forEach(input=>{
+  input.addEventListener('change', ()=>{
+    document.querySelectorAll('#enginePills .pill').forEach(x=>x.classList.toggle('active', x.contains(input)));
+  });
+});
+
+let prevCover = 'TP';
+function setCover(val){
+  document.querySelectorAll('#coverGrid input').forEach(inp=>{
+    inp.checked = inp.value === val;
+    inp.closest('.cover-card').classList.toggle('active', inp.value === val);
+  });
+}
+document.querySelectorAll('#coverGrid input').forEach(input=>{
+  input.addEventListener('change', ()=>{
+    // Picking Amplified while a motorcycle / tricycle is already chosen:
+    // warn and put the previous cover back.
+    if(input.value === 'TPA' && AMPLIFIED_NOT_ALLOWED.includes(vtSelect.value)){
+      setCover(prevCover);
+      showErrorModal([AMPLIFIED_MSG], 'Cover not available', '');
+      syncCoverDependentFields();
+      return;
+    }
+    prevCover = input.value;
+    setCover(input.value);
+    syncCoverDependentFields();
+  });
+});
+
+// ---------- Cover-dependent fields on Step 3 ----------
+// Sum Insured and the Discount only affect the Own Damage calculation, which
+// runs for Fire & Theft and Comprehensive only. For Third Party and Third Party
+// Amplified both are hidden and the Sum Insured value is cleared so a stale
+// number can never reach the calculation or the printed quote.
+function coverNeedsSumInsured(){
+  const cover = selectedCover();
+  return cover === 'TPFT' || cover === 'COMP';
+}
+
+function syncCoverDependentFields(){
+  const needs = coverNeedsSumInsured();
+  const siSection = $('sumInsuredSection');
+  const siInput = $('sumInsured');
+  const discSection = $('discountSection');
+  const discLocked = $('discountLockedRow');
+
+  siSection.style.display = needs ? 'block' : 'none';
+  if(!needs) siInput.value = '';
+
+  if(!needs){
+    // Hide both the unlock link and the unlocked selector.
+    discSection.style.display = 'none';
+    discLocked.style.display = 'none';
+  } else {
+    // Restore whichever state the discount was in: unlocked or still locked.
+    if(discountUnlocked){
+      discSection.style.display = 'block';
+      discLocked.style.display = 'none';
+    } else {
+      discSection.style.display = 'none';
+      discLocked.style.display = 'block';
+    }
+  }
+  refreshState();
+}
+
+// ---------- Info panel toggle ----------
+$('infoToggle').addEventListener('click', ()=>{
+  const p = $('infoPanel');
+  const open = p.style.display !== 'block';
+  p.style.display = open ? 'block' : 'none';
+  $('infoToggle').setAttribute('aria-expanded', String(open));
+});
+$('infoToggleResult').addEventListener('click', ()=>{
+  const b = $('breakdownPanel');
+  if(b) b.style.display = b.style.display === 'block' ? 'none' : 'block';
+});
+
+// ---------- Discount lock ----------
+// Soft gate: this password is readable in the page source, so it only keeps casual users out.
+// It is meant to be replaced by a server-side check.
+const DISCOUNT_PASSWORD = "polk,m";
+const discountSection = $('discountSection');
+const discountLockedRow = $('discountLockedRow');
+const discPasswordInput = $('discPassword');
+const discErrorMsg = $('discErrorMsg');
+let discountUnlocked = false;
+
+$('discountUnlockLink').addEventListener('click', ()=>{
+  discPasswordInput.value = '';
+  discErrorMsg.style.display = 'none';
+  showOv('disc', $('discountUnlockLink'));
+});
+function tryUnlockDiscount(){
+  if(discPasswordInput.value === DISCOUNT_PASSWORD){
+    discountUnlocked = true;
+    populateDiscountOptions();
+    discountSection.style.display = 'block';
+    discountLockedRow.style.display = 'none';
+    hideOv();
+  } else {
+    discErrorMsg.style.display = 'block';
+  }
+}
+$('discConfirm').addEventListener('click', tryUnlockDiscount);
+discPasswordInput.addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter') tryUnlockDiscount();
+});
+
+// ---------- Formatting ----------
+// Always show exactly two decimal places instead of rounding to whole numbers.
+function fmt(n){
+  return n.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// ---------- Step wizard ----------
+const STEP_LABELS = {
+  1: "Step 1 of 3 · Cover type",
+  2: "Step 2 of 3 · Vehicle & seating",
+  3: "Last step · Value & quote"
+};
+const TOTAL_STEPS = 3;
+let currentStep = 1;
+const stepBackBtn = $('stepBackBtn');
+
+// Continue / Calculate stay disabled until the step's required fields are filled.
+function refreshState(){
+  const seats = seatsValue();
+  const blocked = amplifiedBlocked();
+  const ok2 = seats > 0 && !blocked;
+  $('step2Next').disabled = !ok2;
+  $('hint2').textContent = blocked
+    ? AMPLIFIED_MSG + '. Go back and choose another cover.'
+    : (ok2 ? 'Looks good. Continue when ready.' : 'Enter the number of seats to continue.');
+
+  const needs = coverNeedsSumInsured();
+  const ok3 = !needs || parseNum(sumInsuredEl.value) > 0;
+  $('calcBtn').disabled = !ok3;
+  $('hint3').textContent = ok3 ? 'Ready to calculate your premium.' : 'Enter the vehicle value (sum insured) to continue.';
+}
+seatsEl.addEventListener('input', ()=>{ hideFormError(); refreshState(); });
+sumInsuredEl.addEventListener('input', ()=>{ hideFormError(); refreshState(); });
+
+// Vehicle type changes: if Third Party Amplified is selected and the new
+// vehicle is a motorcycle / tricycle, warn and put the previous vehicle back.
+let prevVT = vtSelect.value;
+vtSelect.addEventListener('change', ()=>{
+  if(selectedCover() === 'TPA' && AMPLIFIED_NOT_ALLOWED.includes(vtSelect.value)){
+    vtSelect.value = prevVT;
+    populateDiscountOptions();
+    showErrorModal([AMPLIFIED_MSG], 'Vehicle not available', '');
+  } else {
+    prevVT = vtSelect.value;
+  }
+  refreshState();
+});
+
+// Keep the person's earlier choices visible so the steps feel like one task.
+function updateSummary(n){
+  const box = $('choiceSummary');
+  const items = [];
+  const cover = document.querySelector('input[name="cover"]:checked');
+  if(n >= 2 && cover) items.push(COVER_NAMES[cover.value]);
+  if(n >= 3){
+    items.push(vtSelect.value);
+    const s = seatsValue();
+    if(s > 0) items.push(s + (s === 1 ? ' seat' : ' seats'));
+  }
+  box.replaceChildren();
+  items.forEach(t => {
+    const chip = document.createElement('span');
+    chip.className = 'summary-chip';
+    chip.textContent = t;
+    box.appendChild(chip);
+  });
+  box.hidden = items.length === 0;
+}
+
+function showStep(n){
+  currentStep = n;
+  document.querySelectorAll('.step-panel').forEach(p=>{
+    p.classList.toggle('active', parseInt(p.dataset.step) === n);
+  });
+  stepperUi.set(n - 1);
+  hideFormError();
+  stepBackBtn.disabled = n === 1;
+  updateSummary(n);
+  refreshState();
+  $('form-screen').scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth', block:'start' });
+}
+
+// Only validate the fields that belong to a given step, so people aren't
+// blocked by a field they haven't reached yet.
+function validateStep(step){
+  const errors = [];
+  if(step === 1){
+    const cover = document.querySelector('input[name="cover"]:checked');
+    if(!cover) errors.push("Cover Type must be selected");
+  }
+  if(step === 2){
+    const raw = seatsEl.value.trim();
+    const seats = seatsValue();
+    if(raw === '' || isNaN(seats)) errors.push("Number of Seats is required");
+    else if(seats <= 0) errors.push("Number of Seats must be at least 1");
+    if(amplifiedBlocked()) errors.push(AMPLIFIED_MSG);
+  }
+  return errors;
+}
+
+document.querySelectorAll('.step-next-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    if(btn.disabled) return;
+    const step = parseInt(btn.closest('.step-panel').dataset.step);
+    const errors = validateStep(step);
+    if(errors.length > 0){
+      showErrorModal(errors);
+      return;
+    }
+    showStep(step + 1);
+  });
+});
+
+stepBackBtn.addEventListener('click', ()=>{
+  if(currentStep > 1) showStep(currentStep - 1);
+});
+
+// Enter submits the current step when it's ready.
+seatsEl.addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter' && !$('step2Next').disabled){ e.preventDefault(); $('step2Next').click(); }
+});
+sumInsuredEl.addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter' && !$('calcBtn').disabled){ e.preventDefault(); $('calcBtn').click(); }
+});
+
+// ---------- Calculate ----------
+$('calcBtn').addEventListener('click', ()=>{
+  const SIraw = sumInsuredEl.value.trim();
+  const SI = parseFloat(SIraw.replace(/,/g,''));
+  const seatsRaw = seatsEl.value.trim();
+  const seats = parseInt(seatsRaw.replace(/,/g,''), 10);
+  const tppdl = parseInt(tppdlSelect.value);
+  const engine = document.querySelector('input[name="engine"]:checked').value;
+  const cover = document.querySelector('input[name="cover"]:checked').value;
+  const vtName = vtSelect.value;
+  const vt = VT_DATA[vtName];
+  const discountRaw = discountSection.style.display === 'none' ? '' : $('discount').value.trim();
+  const D = discountRaw === '' ? 0 : parseFloat(discountRaw);
+
+  const errors = [];
+  const needsSI = (cover === 'TPFT' || cover === 'COMP');
+  if(needsSI){
+    if(isNaN(SI) || SIraw === ''){
+      errors.push("Sum Insured is required");
+    } else if(SI <= 0){
+      errors.push("Sum Insured must be greater than 0");
+    }
+  }
+
+  if(isNaN(seats) || seatsRaw === ''){
+    errors.push("Number of Seats is required");
+  } else if(seats <= 0){
+    errors.push("Number of Seats must be at least 1");
+  }
+
+  if(!vt){
+    errors.push("Vehicle Type must be selected");
+  }
+  if(isNaN(tppdl)){
+    errors.push("TPPDL must be selected");
+  }
+  if(!engine){
+    errors.push("Engine Type (ICE or EV) must be selected");
+  }
+  if(!cover){
+    errors.push("Cover Type must be selected");
+  }
+  if(cover === 'TPA' && AMPLIFIED_NOT_ALLOWED.includes(vtName)){
+    errors.push(AMPLIFIED_MSG);
+  }
+  if(discountRaw !== '' && vt){
+    const maxDiscount = vt.type === "Private" ? DISCOUNT_MAX_PRIVATE : DISCOUNT_MAX_COMMERCIAL;
+    if(isNaN(D) || D < 0 || D > maxDiscount){
+      errors.push(`Discount must be between 0% and ${maxDiscount}% for this vehicle type`);
+    }
+  }
+
+  if(errors.length > 0){
+    showErrorModal(errors);
+    return;
+  }
+
+  // isPrivate drives the discount cap and the Amplified loading.
+  // privateRates drives the Excess Buy Back only, and is also true for
+  // motorcycles and motor tricycles/quadricycles.
+  // The TPPDL loading is a flat 2% (GH₵ 20 per extra 1,000) for every vehicle.
+  const isPrivate = vt.type === "Private";
+  const privateRates = usesPrivateRates(vt);
+  const xPct = 0.02;
+  const ESL = seats > 5 ? (seats - 5) * vt.ES : 0;
+  const XTPPDL = (tppdl - 8000) * xPct;
+  const TPP = vt.TP + ESL + XTPPDL;
+  const hasDiscount = D > 0;
+
+  const resultBody = $('resultBody');
+  $('resultTag').textContent = vtName + " · " + engine;
+  $('resultTitle').textContent = COVER_NAMES[cover];
+
+  let html = "";
+  let breakdownHtml = `<div><span>Base Third Party (TP)</span><span>GH₵ ${fmt(vt.TP)}</span></div>
+    <div><span>Extra Seat Loading (ESL)</span><span>GH₵ ${fmt(ESL)}</span></div>
+    <div><span>Extra TPPDL Loading</span><span>GH₵ ${fmt(XTPPDL)}</span></div>
+    <div><span>Third Party Premium (TPP)</span><span>GH₵ ${fmt(TPP)}</span></div>`;
+
+  if(cover === "TP"){
+    html = `<div class="amount-card highlight">
+      <div class="label">Third Party Premium</div>
+      <div class="amount"><span class="currency">GH₵</span>${fmt(TPP)}</div>
+    </div>`;
+  }
+  else if(cover === "TPA"){
+    const loading = isPrivate ? 100 : 150;
+    const total = TPP + loading;
+    breakdownHtml += `<div><span>Amplified Loading</span><span>GH₵ ${fmt(loading)}</span></div>`;
+    html = `<div class="amount-card highlight">
+      <div class="label">Third Party Amplified Premium</div>
+      <div class="amount"><span class="currency">GH₵</span>${fmt(total)}</div>
+    </div>`;
+  }
+  else if(cover === "TPFT" || cover === "COMP"){
+    const R = cover === "TPFT"
+      ? (engine === "ICE" ? vt.RF_ICE : vt.RF_EV)
+      : (engine === "ICE" ? vt.RC_ICE : vt.RC_EV);
+    const ODBP = SI * R;
+    const EBBpct = privateRates ? 0.10 : 0.15;
+    const EBB = ODBP * EBBpct;
+    const discountAmt = ODBP * (D / 100);
+
+    // Original (no discount)
+    const orig90  = ODBP + TPP;
+    const orig100 = ODBP + EBB + TPP;
+    // Discounted
+    const disc90  = orig90  - discountAmt;
+    const disc100 = orig100 - discountAmt;
+
+    breakdownHtml += `<div><span>Rate Applied (${cover==="TPFT"?"RF":"RC"})</span><span>${(R*100).toFixed(2)}%</span></div>
+      <div><span>Own Damage Basic Premium (ODBP)</span><span>GH₵ ${fmt(ODBP)}</span></div>
+      <div><span>Excess Buy Back (${(EBBpct*100).toFixed(0)}%)</span><span>GH₵ ${fmt(EBB)}</span></div>`;
+    if(hasDiscount){
+      breakdownHtml += `<div style="color:var(--green);font-weight:600;"><span>Discount (${D}% × ODBP)</span><span>− GH₵ ${fmt(discountAmt)}</span></div>`;
+    }
+
+    const discountBadge = hasDiscount
+      ? `<span style="display:inline-block;background:var(--success-tint, #E8F5EE);color:var(--green);font-size:14px;font-weight:700;padding:0 8px;border-radius:999px;margin-left:8px;">${D}% OFF</span>`
+      : '';
+
+    if(hasDiscount){
+      html = `
+        <div style="font-size:14px;font-weight:600;color:var(--muted);margin-bottom:8px;">Original quote</div>
+        <div class="amount-card" style="opacity:.6;margin-bottom:6px;">
+          <div class="label">90% Cover</div>
+          <div class="amount" style="font-size:20px;text-decoration:line-through;"><span class="currency" style="font-size:13px;">GH₵</span>${fmt(orig90)}</div>
+        </div>
+        <div class="amount-card" style="opacity:.6;margin-bottom:18px;">
+          <div class="label">100% Cover</div>
+          <div class="amount" style="font-size:20px;text-decoration:line-through;"><span class="currency" style="font-size:13px;">GH₵</span>${fmt(orig100)}</div>
+        </div>
+        <div style="font-size:14px;font-weight:600;color:var(--muted);margin-bottom:8px;">Discounted quote ${discountBadge}</div>
+        <div class="amount-card">
+          <div class="label">90% Cover</div>
+          <div class="amount"><span class="currency">GH₵</span>${fmt(disc90)}</div>
+        </div>
+        <div class="amount-card highlight">
+          <div class="label">100% Cover</div>
+          <div class="amount"><span class="currency">GH₵</span>${fmt(disc100)}</div>
+        </div>`;
+    } else {
+      html = `
+        <div class="amount-card">
+          <div class="label">90% Cover</div>
+          <div class="amount"><span class="currency">GH₵</span>${fmt(orig90)}</div>
+        </div>
+        <div class="amount-card highlight">
+          <div class="label">100% Cover</div>
+          <div class="amount"><span class="currency">GH₵</span>${fmt(orig100)}</div>
+        </div>`;
+    }
+  }
+
+  resultBody.innerHTML = html +
+    `<button type="button" class="breakdown-toggle" id="breakdownToggle">View calculation breakdown ▾</button>
+     <div class="breakdown" id="breakdownPanel">${breakdownHtml}</div>`;
+
+  // Link each premium the customer could buy to the commission tool.
+  // Third Party and Third Party Amplified use the Third Party rate; Comprehensive its own.
+  // Third Party Fire & Theft has no matching commission product, so it gets no link.
+  const commissionProduct = (cover === 'TP' || cover === 'TPA') ? 'motor-tp' : (cover === 'COMP' ? 'motor-comp' : null);
+  if(commissionProduct){
+    resultBody.querySelectorAll('.amount-card:not([style*="opacity"])').forEach(card => {
+      const parsed = UI.money.parse(card.querySelector('.amount').textContent.replace(/[^\d.,]/g, ''));
+      if(!parsed.ok) return;
+      const a = document.createElement('a');
+      a.className = 'ui-btn ui-btn-text';
+      a.href = UI.commissionHref(commissionProduct, parsed.value);
+      a.textContent = 'Calculate commission';
+      card.appendChild(a);
+    });
+  }
+
+  $('breakdownToggle').addEventListener('click', ()=>{
+    const b = $('breakdownPanel');
+    b.style.display = b.style.display === 'block' ? 'none' : 'block';
+  });
+
+  $('form-screen').style.display = 'none';
+  $('result-screen').style.display = 'block';
+  $('infoPanel').style.display = 'none';
+  $('infoToggle').setAttribute('aria-expanded', 'false');
+  window.scrollTo({ top:0, behavior: REDUCE ? 'auto' : 'smooth' });
+
+  // ---------- Store data needed for the printable quote ----------
+  const packageRows = [];
+  if(cover === "TP"){
+    packageRows.push({ label:"Third Party", desc:"Legal minimum cover", amount: TPP });
+  } else if(cover === "TPA"){
+    const loading = isPrivate ? 100 : 150;
+    packageRows.push({ label:"Third Party Amplified", desc:"Third Party + extra liability cover", amount: TPP + loading });
+  } else if(cover === "TPFT" || cover === "COMP"){
+    const R = cover === "TPFT" ? (engine === "ICE" ? vt.RF_ICE : vt.RF_EV) : (engine === "ICE" ? vt.RC_ICE : vt.RC_EV);
+    const ODBP = SI * R;
+    const EBBpct = privateRates ? 0.10 : 0.15;
+    const EBB = ODBP * EBBpct;
+    const discountAmt = ODBP * (D / 100);
+    const final90 = ODBP + TPP - discountAmt;
+    const final100 = ODBP + EBB + TPP - discountAmt;
+    const coverLabel = COVER_NAMES[cover];
+    const discNote = hasDiscount ? ` (${D}% discount applied)` : "";
+    packageRows.push({ label: coverLabel, desc: "90% Cover" + discNote, amount: final90 });
+    packageRows.push({ label: coverLabel, desc: "100% Cover" + discNote, amount: final100 });
+  }
+
+  window.lastQuote = {
+    vtName, engine, coverLabel: COVER_NAMES[cover], SI, seats, tppdl, packageRows,
+    showSI: needsSI
+  };
+});
+
+// Set the correct Step 3 state for whichever cover is selected on load.
+syncCoverDependentFields();
+refreshState();
+
+// ---------- Back button ----------
+$('backBtn').addEventListener('click', ()=>{
+  $('result-screen').style.display = 'none';
+  $('form-screen').style.display = 'block';
+  window.scrollTo({ top:0, behavior: REDUCE ? 'auto' : 'smooth' });
+});
+
+// ---------- Download PDF flow ----------
+$('downloadBtn').addEventListener('click', ()=>{
+  $('custName').value = '';
+  $('custErrorMsg').style.display = 'none';
+  showOv('cust', $('downloadBtn'));
+});
+
+function fmtDate(d){
+  const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  return d.getDate().toString().padStart(2,'0') + " " + months[d.getMonth()] + " " + d.getFullYear();
+}
+function randDigits(n){
+  let s = '';
+  for(let i=0;i<n;i++) s += Math.floor(Math.random()*10);
+  return s;
+}
+
+const EV_TERMS_SUMMARY = [
+  "Battery: cover applies to accidental damage to the battery only; wear, tear and internal mechanical failure are excluded.",
+  "ADAS: repair/recalibration of Advanced Driver Assistance Systems after an accident is covered, provided manufacturer software/maintenance guidance was followed.",
+  "OTA Updates: losses linked to software updates not approved by the manufacturer are excluded.",
+  "Unauthorized modifications or non-compliance with manufacturer/safety standards are excluded.",
+  "Otherwise subject to the terms, conditions and exceptions of our Motor Comprehensive Insurance Policy."
+];
+
+let custNameVal = '';
+function processDetails(mode){
+  const name = document.getElementById('custName').value.trim();
+
+  if(!name){
+    document.getElementById('custErrorMsg').style.display = 'block';
+    return;
+  }
+  document.getElementById('custErrorMsg').style.display = 'none';
+
+  const q = window.lastQuote;
+  if(!q) return;
+
+  const today = new Date();
+  const oneYear = new Date(today);
+  oneYear.setFullYear(oneYear.getFullYear() + 1);
+  oneYear.setDate(oneYear.getDate() - 1);
+
+  document.getElementById('pRef').textContent = "Q" + randDigits(5);
+  document.getElementById('pName').textContent = name;
+  document.getElementById('pTrackId').textContent = randDigits(10);
+  document.getElementById('pQuoteDate').textContent = fmtDate(today);
+  document.getElementById('pStart').textContent = fmtDate(today);
+  document.getElementById('pEnd').textContent = fmtDate(oneYear);
+
+  document.getElementById('pVehType').textContent = q.vtName;
+  document.getElementById('pEngine').textContent = q.engine === 'ICE' ? 'ICE (Internal Combustion Engine)' : 'EV (Electric Vehicle)';
+  // Third Party and Third Party Amplified carry no Sum Insured, so the row is
+  // dropped from the printed quote entirely rather than shown as blank or N/A.
+  const pSIRow = document.getElementById('pSIRow');
+  if(q.showSI){
+    pSIRow.style.display = '';
+    document.getElementById('pSI').textContent = "GH₵ " + fmt(q.SI);
+  } else {
+    pSIRow.style.display = 'none';
+    document.getElementById('pSI').textContent = '';
+  }
+  document.getElementById('pSeats').textContent = q.seats;
+  document.getElementById('pTppdl').textContent = "GH₵ " + fmt(q.tppdl);
+
+  document.getElementById('pPackageRows').innerHTML = q.packageRows.map(r =>
+    `<tr><td>${r.label}</td><td>${r.desc}</td><td class="amt">${fmt(r.amount)}</td></tr>`
+  ).join('');
+
+  document.getElementById('pSubjectivities').innerHTML = `
+    <li>The Third Party Property Damage indemnity limit is GH₵ ${fmt(q.tppdl)}.</li>
+    <li>The Personal Accident Benefit for the driver is GH₵ 7,000.00.</li>
+    <li>Coverage will commence upon receipt of full premium payment.</li>
+    <li>Final premium may vary based on additional coverage selection.</li>
+    <li>This quote is subject to our standard policy wording.</li>
+  `;
+
+  const evSection = document.getElementById('pEvSection');
+  if(q.engine === 'ICE'){
+    evSection.innerHTML = `
+      <p class="print-section-title">Electric Vehicles Exclusion Clause</p>
+      <p>For the purposes of this policy, an Electric Vehicle (EV) means a vehicle that is solely propelled by electric power and does not contain an internal combustion engine. It is hereby declared and agreed that losses related to the use of Electric Vehicles (EVs), as defined above, are excluded under this policy.</p>
+    `;
+  } else {
+    evSection.innerHTML = `
+      <p class="print-section-title">Electric Vehicle Terms &amp; Conditions (Summary)</p>
+      <ul class="print-list">${EV_TERMS_SUMMARY.map(t => `<li>${t}</li>`).join('')}</ul>
+    `;
+  }
+
+  custNameVal = name;
+  if(mode === 'print'){
+    hideOv();
+    setTimeout(()=> window.print(), 150);
+  } else {
+    openShare();
+  }
+}
+
+// ---------- Share on WhatsApp ----------
+const sharePhone = $('sharePhone');
+const shareErr = $('shareErr');
+function openShare(){
+  sharePhone.value = '';
+  shareErr.style.display = 'none';
+  showOv('share');
+}
+$('custConfirm').addEventListener('click', ()=> processDetails('print'));
+$('custShare').addEventListener('click', ()=> processDetails('share'));
+$('shareBack').addEventListener('click', ()=> showOv('cust'));
+
+function buildMsg(){
+  const q = window.lastQuote;
+  const SHORT = { "Third Party":"Third Party", "Third Party Amplified":"TP Amplified", "Third Party Fire & Theft":"Fire & Theft", "Comprehensive":"Comprehensive" };
+  const cv = SHORT[q.coverLabel] || q.coverLabel;
+  const si = n => n.toLocaleString('en-GH', { maximumFractionDigits: 2 });
+  const L = ['*Motor quote*', custNameVal, q.vtName + ', ' + q.engine + ', ' + q.seats + (q.seats === 1 ? ' seat' : ' seats') + ', TPPDL ' + si(q.tppdl), ''];
+  if(q.showSI){
+    L.push('Sum insured → premium (GH₵)');
+    q.packageRows.forEach(r => L.push(cv + ' (' + r.desc.match(/^\d+%/)[0] + '): ' + si(q.SI) + ' → *' + fmt(r.amount) + '*'));
+  } else {
+    L.push('*Total: GH₵ ' + fmt(q.packageRows[0].amount) + '* (' + cv + ')');
+  }
+  return L.join('\n');
+}
+$('shareSend').addEventListener('click', ()=>{
+  const v = UI.phone.normalize(sharePhone.value);
+  if(!v){ shareErr.style.display = 'block'; return; }
+  shareErr.style.display = 'none';
+  window.open('https://wa.me/233' + v.slice(1) + '?text=' + encodeURIComponent(buildMsg()), '_blank', 'noopener');
+  hideOv();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,395 @@
+/*
+  ===========================================================================
+  EIC × MoMAG — Shared Design System
+  ===========================================================================
+  Loaded by every page in src/pages/, BEFORE each page's own <style> block.
+  This is the single source of truth for:
+    - Color tokens (light + dark themes, toggled via [data-theme] on <html>)
+    - Typography tokens (upright Kawak: Regular for headings, Light for body,
+      Medium/Bold for UI labels and buttons; Plex Mono for figures)
+    - Radius, spacing, motion, overlay and button tokens
+    - A global keyboard focus ring and reduced-motion handling
+    - The shared top navigation bar + dark-mode toggle button
+
+  Individual pages should NOT redefine these token names with their own
+  hex values. Instead, each page's local :root block re-points its own
+  legacy variable names (e.g. --brand-1, --navy) at these shared tokens
+  with var(--token), so every calculator inherits one palette and reacts
+  to the light/dark toggle automatically.
+
+  There is no orange or amber anywhere in the palette: warnings are neutral
+  ink plus text, errors use --danger.
+*/
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+/* ---------------------------------------------------------------------------
+   Fonts. Real weights are declared so the browser never fakes bold.
+   Kawak has no SemiBold, so 500 to 600 map to Medium and 700 and up to Bold.
+   --------------------------------------------------------------------------- */
+@font-face{
+  font-family:'Kawak';
+  src:url('../fonts/Kawak-Regular.otf') format('opentype');
+  font-weight:400;
+  font-style:normal;
+  font-display:swap;
+}
+@font-face{
+  font-family:'Kawak';
+  src:url('../fonts/Kawak-Medium.otf') format('opentype');
+  font-weight:500 600;
+  font-style:normal;
+  font-display:swap;
+}
+@font-face{
+  font-family:'Kawak';
+  src:url('../fonts/Kawak-Bold.otf') format('opentype');
+  font-weight:700 800;
+  font-style:normal;
+  font-display:swap;
+}
+@font-face{
+  font-family:'Kawak';
+  src:url('../fonts/Kawak-Black.otf') format('opentype');
+  font-weight:900;
+  font-style:normal;
+  font-display:swap;
+}
+
+@font-face{
+  font-family:'Kawak Light';
+  src:url('../fonts/Kawak-Light.otf') format('opentype');
+  font-weight:400;
+  font-style:normal;
+  font-display:swap;
+}
+@font-face{
+  font-family:'Kawak Light';
+  src:url('../fonts/Kawak-Medium.otf') format('opentype');
+  font-weight:500 600;
+  font-style:normal;
+  font-display:swap;
+}
+@font-face{
+  font-family:'Kawak Light';
+  src:url('../fonts/Kawak-Bold.otf') format('opentype');
+  font-weight:700 900;
+  font-style:normal;
+  font-display:swap;
+}
+
+:root{
+  /* Brand */
+  --primary:#1f6eb6;
+  --primary-dark:#005BB5;
+  --primary-soft: color-mix(in srgb, var(--primary) 12%, white);
+
+  /* Status */
+  --success:#1F7A4D;
+  --danger:#C0392B;
+  --danger-tint: color-mix(in srgb, var(--danger) 12%, white);
+  /* Third-party brand mark: identifies the destination, not decoration */
+  --brand-whatsapp:#25D366;
+
+  /* Ink / text. Tier 1 = --ink, tier 2 = --ink-soft, tier 3 = --ink-meta */
+  --ink:#0f2438;
+  --ink-soft:#4a6178;
+  --ink-meta:#5b7086;       /* 5.1:1 on white. Non-essential meta only. */
+  --ink-faint:var(--ink-meta);
+
+  /* Surfaces */
+  --surface:#ffffff;        /* page background */
+  --surface-card:#ffffff;   /* card / panel background */
+  --surface-soft:#f5f8fb;   /* input fields, subtle recessed areas */
+  --surface-strong:#0f2438; /* dark masthead / hero-on-color panels */
+  --tint:#eaf3fb;
+  --tint-2:#dceefc;
+  --line:#d3e4f2;           /* decorative dividers only */
+  --control-border:#7a90a6; /* form controls: 3:1 on white and on --surface-soft */
+  --white:#ffffff;
+  --black:#000000;
+
+  /* Depth (light always from above) */
+  --card-edge:rgba(15,36,56,.08);
+  --raise-top:#ffffff;
+  --raise-bot:#f7fafd;
+  --shadow: 0 10px 30px -12px rgba(0,91,181,0.25);
+  --shadow-raised: 0 24px 60px -24px rgba(0,91,181,.28);
+
+  /* Overlay: 70% dim behind a focused dialog */
+  --overlay:rgba(6,13,20,.7);
+
+  /* Radius scale 24 / 16 / 8 + pill */
+  --r-lg:24px;
+  --r-md:16px;
+  --r-sm:8px;
+  --r-pill:999px;
+  --radius:14px;            /* legacy, removed after page migration */
+
+  /* Spacing, 8pt grid */
+  --space-1:8px;
+  --space-2:16px;
+  --space-3:24px;
+  --space-4:32px;
+  --space-5:40px;
+  --space-6:48px;
+
+  /* Motion. Nothing is longer than 200ms. */
+  --dur-press:120ms;
+  --dur-menu:150ms;
+  --dur-base:200ms;
+  --ease-out:cubic-bezier(.2,.7,.2,1);
+  --ease-in:cubic-bezier(.5,0,.8,.3);
+  --ease-in-out:cubic-bezier(.4,0,.2,1);
+
+  /* Primary button (satin fill, 1px rim, lit top edge, shadow falls down) */
+  --btn-top:#0b62b5;
+  --btn-bot:#064a8c;
+  --btn-rim:#043a70;
+  --btn-edge:rgba(255,255,255,.16);
+  --btn-shadow:rgba(0,50,100,.32);
+
+  /* Focus */
+  --focus:var(--primary);
+
+  /* Typography roles */
+  --font-heading:'Kawak','Fraunces',Georgia,'Times New Roman',serif;
+  --font-body:'Kawak Light','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --font-ui:'Kawak','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --font-mono:'IBM Plex Mono','SFMono-Regular',Consolas,monospace;
+
+  color-scheme: light;
+}
+
+html[data-theme="dark"]{
+  --primary:#4d9be6;
+  --primary-dark:#2c85dd;
+  --primary-soft: color-mix(in srgb, var(--primary) 20%, #0b1622);
+
+  --success:#3fae78;
+  --danger:#e5695a;
+  --danger-tint: color-mix(in srgb, var(--danger) 18%, #0b1622);
+
+  --ink:#eaf1f8;
+  --ink-soft:#9fb4c8;
+  --ink-meta:#8aa0b6;       /* 6.1:1 on the dark card */
+
+  --surface:#0b1622;
+  --surface-card:#12202f;
+  --surface-soft:#16283c;
+  --surface-strong:#060d14;
+  --tint:#152a3d;
+  --tint-2:#1a3348;
+  --line:#223649;
+  --control-border:#5f7c99; /* 3:1 on the dark card and on --surface-soft */
+  --white:#ffffff;
+  --black:#000000;
+
+  --card-edge:rgba(255,255,255,.08);
+  --raise-top:#16283c;
+  --raise-bot:#12202f;
+  --shadow: 0 10px 30px -12px rgba(0,0,0,0.6);
+  --shadow-raised: 0 24px 60px -24px rgba(0,0,0,.65);
+
+  --overlay:rgba(2,6,10,.7);
+
+  --btn-top:#1d6fc2;
+  --btn-bot:#0f4f93;
+  --btn-rim:#6db0f0;
+  --btn-shadow:rgba(0,0,0,.55);
+
+  color-scheme: dark;
+}
+
+/* Smooth theme transitions on the surfaces that matter most */
+body, .card, header, .insme-nav{
+  transition:background-color var(--dur-base) ease, color var(--dur-base) ease, border-color var(--dur-base) ease;
+}
+
+/* ---------------------------------------------------------------------------
+   Keyboard focus: one visible ring everywhere. :where() keeps specificity at
+   zero so a page can still style a specific control.
+   --------------------------------------------------------------------------- */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible{
+  outline:2px solid var(--focus);
+  outline-offset:2px;
+}
+
+/* ---------------------------------------------------------------------------
+   Reduced motion: turn off transitions and animations. State changes still
+   read clearly because none of them depend on movement alone.
+   --------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+    transition-delay:0s !important;
+    scroll-behavior:auto !important;
+  }
+}
+
+/* ===========================================================================
+   Shared top navigation — injected by src/assets/js/site-nav.js on every page
+   Every control is 48px tall (44px minimum hit area, 48px dropdown triggers).
+   =========================================================================== */
+.insme-nav{
+  position:fixed; top:0; left:0; right:0; z-index:1000;
+  background:var(--surface-card);
+  border-bottom:1px solid var(--line);
+  font-family:var(--font-ui);
+}
+.insme-nav-inner{
+  max-width:1200px; margin:0 auto;
+  display:flex; align-items:center; gap:var(--space-2);
+  padding:var(--space-1) var(--space-3);
+}
+.insme-nav-brand{
+  display:flex; align-items:center; gap:var(--space-1);
+  min-height:48px;
+  text-decoration:none; color:var(--ink); font-weight:700; font-size:17px;
+  flex-shrink:0;
+}
+.insme-nav-brand img{height:32px; width:auto; display:block;}
+.insme-nav-brand span{border-left:1px solid var(--line); padding-left:var(--space-1); white-space:nowrap;}
+.insme-nav-links{
+  display:flex; align-items:center; gap:var(--space-1);
+  flex:0 1 auto; margin-left:auto; min-width:0;
+}
+.insme-nav-links a,
+.insme-dd-btn{
+  display:inline-flex; align-items:center;
+  min-height:48px; padding:0 var(--space-2);
+  text-decoration:none; color:var(--ink-soft); font-size:16px; font-weight:600;
+  font-family:inherit;
+  border-radius:var(--r-sm); white-space:nowrap;
+  transition:color var(--dur-base) var(--ease-out), background var(--dur-base) var(--ease-out);
+}
+.insme-nav-links a:hover,
+.insme-dd-btn:hover,
+.insme-dd.open > .insme-dd-btn{color:var(--primary-dark); background:var(--tint);}
+.insme-nav-links a.active,
+.insme-dd.active > .insme-dd-btn{color:var(--primary-dark); background:var(--tint-2);}
+
+/* Dropdowns */
+.insme-dd{position:relative;}
+.insme-dd-btn{
+  gap:var(--space-1);
+  border:0; background:transparent; cursor:pointer;
+}
+.insme-chevron{width:14px; height:14px; transition:transform var(--dur-menu) var(--ease-out);}
+.insme-dd.open .insme-chevron{transform:rotate(180deg);}
+
+/* The menu fades in over 150ms. Hidden menus use visibility so their links
+   cannot be reached by keyboard until the menu is open. */
+.insme-dd-menu{
+  position:absolute; top:100%; left:0; margin-top:var(--space-1); min-width:240px;
+  max-height:calc(100vh - 96px); overflow-y:auto;
+  display:flex; flex-direction:column; padding:var(--space-1);
+  background:var(--surface-card); border:1px solid var(--line);
+  border-radius:var(--r-md); box-shadow:var(--shadow);
+  opacity:0; visibility:hidden; transform:translateY(-4px);
+  transition:opacity var(--dur-menu) var(--ease-out),
+             transform var(--dur-menu) var(--ease-out),
+             visibility 0s linear var(--dur-menu);
+}
+.insme-dd-menu::before{content:""; position:absolute; left:0; right:0; top:-8px; height:8px;} /* hover bridge */
+.insme-dd.open .insme-dd-menu{
+  opacity:1; visibility:visible; transform:none;
+  transition-delay:0s;
+}
+@media (hover:hover){
+  .insme-dd:hover > .insme-dd-btn{color:var(--primary-dark); background:var(--tint);}
+  .insme-dd:hover .insme-chevron{transform:rotate(180deg);}
+  .insme-dd:hover .insme-dd-menu{
+    opacity:1; visibility:visible; transform:none;
+    transition-delay:0s;
+  }
+}
+.insme-dd-menu a{
+  display:block; min-height:48px; padding:var(--space-1) var(--space-2);
+  border-radius:var(--r-sm);
+}
+.insme-dd-menu a strong{display:block; font-weight:700; color:var(--ink);}
+.insme-dd-menu a small{display:block; margin-top:0; font-size:16px; font-weight:500; color:var(--ink-soft); overflow-wrap:anywhere;}
+.insme-dd-menu a:hover strong{color:var(--primary-dark);}
+.insme-dd-right .insme-dd-menu{left:auto; right:0; min-width:264px;}  /* keep Support's menu on-screen */
+
+.insme-theme-toggle{
+  flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  width:44px; height:44px; border-radius:var(--r-pill);
+  border:1px solid var(--control-border); background:var(--surface-soft); color:var(--ink);
+  cursor:pointer; transition:background var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out);
+}
+.insme-theme-toggle:hover{border-color:var(--primary);}
+.insme-theme-toggle svg{width:20px; height:20px; display:none;}
+html[data-theme="light"] .insme-theme-toggle .icon-moon{display:block;}
+html[data-theme="dark"] .insme-theme-toggle .icon-sun{display:block;}
+
+@media (max-width:560px){
+  /* The logo already links Home, so the Home link steps aside on small phones. */
+  .insme-nav-links > a.tab:first-child{display:none;}
+  .insme-nav-brand img{height:28px; max-width:120px; object-fit:contain;}
+  .insme-chevron{display:none;}
+}
+@media (max-width:720px){
+  .insme-nav-brand span{display:none;}
+  .insme-nav-inner{gap:var(--space-1); padding:var(--space-1) var(--space-2);}
+  .insme-nav-links a,
+  .insme-dd-btn{padding:0 var(--space-1); min-width:44px; justify-content:center;}
+  .insme-dd{position:static;}
+  .insme-dd-menu,
+  .insme-dd-right .insme-dd-menu{left:var(--space-2); right:var(--space-2); min-width:0;}
+}
+
+@media print{
+  .insme-nav{display:none !important;}
+}
+
+/* ===========================================================================
+   Copyright + version footer — injected by src/assets/js/site-nav.js
+   Small, grey and centred. Uses the shared ink tokens, so it follows the
+   light/dark toggle. Hidden when printing so quotes stay clean.
+   =========================================================================== */
+.insme-footer{
+  border-top:1px solid var(--line);
+  padding:var(--space-3) var(--space-2) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  text-align:center;
+  font-family:var(--font-ui);
+  font-size:15px;
+  line-height:1.6;
+  color:var(--ink-meta);
+}
+.insme-footer p{margin:0;}
+@media print{
+  .insme-footer{display:none !important;}
+}
+
+.insme-nav-brand span.mm-x,.insme-nav-brand span.mm-fb{border:0;padding:0;font-weight:800}
+.insme-nav-brand span.mm-x{display:inline;color:var(--ink-soft)}
+.insme-nav-brand img.mm-logo{background:#fff;border-radius:6px;padding:2px}
+
+/* From Uiverse.io by xopc333 - https://uiverse.io/xopc333/modern-stingray-68
+   MIT License, Copyright (c) xopc333, xopc333, xopc333 */
+.uv-back{display:block;position:relative;flex:none;width:56px;height:56px;margin:0;overflow:hidden;outline:none;background-color:transparent;cursor:pointer;border:0}
+.uv-back:before,.uv-back:after{content:"";position:absolute;border-radius:50%;inset:7px}
+.uv-back:before{border:4px solid var(--control-border);transition:opacity .4s cubic-bezier(.77,0,.175,1) 80ms,transform .5s cubic-bezier(.455,.03,.515,.955) 80ms}
+.uv-back:after{border:4px solid var(--primary);transform:scale(1.3);transition:opacity .4s cubic-bezier(.165,.84,.44,1),transform .5s cubic-bezier(.25,.46,.45,.94);opacity:0}
+.uv-back:not(:disabled):hover:before,.uv-back:not(:disabled):focus:before{opacity:0;transform:scale(.7);transition:opacity .4s cubic-bezier(.165,.84,.44,1),transform .5s cubic-bezier(.25,.46,.45,.94)}
+.uv-back:not(:disabled):hover:after,.uv-back:not(:disabled):focus:after{opacity:1;transform:scale(1);transition:opacity .4s cubic-bezier(.77,0,.175,1) 80ms,transform .5s cubic-bezier(.455,.03,.515,.955) 80ms}
+.uv-back-box{display:flex;position:absolute;top:0;left:0}
+.uv-back-elem{display:block;width:20px;height:20px;margin:17px 18px 0 18px;transform:rotate(180deg);fill:var(--ink)}
+.uv-back:not(:disabled):hover .uv-back-box,.uv-back:not(:disabled):focus .uv-back-box{transition:.4s;transform:translateX(-56px)}
+.uv-back:disabled{opacity:.35;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){.uv-back:before,.uv-back:after,.uv-back-box{transition:none!important}}
+
+/* From Uiverse.io by AbanoubMagdy1 - https://uiverse.io/AbanoubMagdy1/afraid-yak-99
+   MIT License, Copyright (c) AbanoubMagdy1 (Abanoub Magdy) */
+.uv-char{transition:.2s ease all;transition-delay:calc(var(--index)*.05s)}
+.uv-input:focus~.uv-label .uv-char,.uv-input:not(:placeholder-shown)~.uv-label .uv-char{transform:translateY(-20px);font-size:16px;color:var(--primary-dark)}
+.uv-bar{position:relative;display:block;width:100%}
+.uv-bar:before,.uv-bar:after{content:'';height:2px;width:0;bottom:1px;position:absolute;background:var(--primary-dark);transition:.2s ease all}
+.uv-bar:before{left:50%}.uv-bar:after{right:50%}
+.uv-input:focus~.uv-bar:before,.uv-input:focus~.uv-bar:after{width:50%}
+@media (prefers-reduced-motion:reduce){.uv-char,.uv-bar:before,.uv-bar:after{transition:none}}
