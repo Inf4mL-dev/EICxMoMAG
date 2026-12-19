@@ -76,7 +76,7 @@ window.mmLogoErr=function(i){if(!i.dataset.b&&i.dataset.backup){i.dataset.b=1;i.
     '<div class="insme-nav-inner">' +
     '<a class="insme-nav-brand" href="' + homeHref + '">' +
     '<img src="https://myenterprisegroup.io/gh-insurance/wp-content/uploads/sites/2/2025/07/Enterprise-Insurance-logo_Blue.png" alt="Enterprise Insurance">' +
-    '<span class="mm-x">×</span><img class="mm-logo" alt="MoMAG" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTPkhbVh8CAJvXh5BuywXgrv3Cf_rmiGGIFpDxnOtayaQ&s=10" data-backup="' + (inPages ? "../../" : "") + 'public/images/momag-logo.png" onerror="mmLogoErr(this)">' +
+    '<span class="mm-x">×</span><img class="mm-logo" alt="MoMAG" src="https://momag.org/brand/momag-logo.webp" data-backup="' + (inPages ? "../../" : "") + 'public/images/momag-logo.png" onerror="mmLogoErr(this)">' +
     '<span class="mm-fb" style="display:none">MoMAG</span>' +
     "</a>" +
     '<nav class="insme-nav-links" aria-label="Main">' +
