@@ -183,7 +183,7 @@ window.mmLogoErr=function(i){if(!i.dataset.b&&i.dataset.backup){i.dataset.b=1;i.
 
   // ---- footer: copyright + version, at the very bottom of every page ----
   // NEW RELEASE: change only this next line. Format: version / release date (ddmmyy).
-  var VERSION = "1.00.001/151226";
+  var VERSION = "1.00.401/171226";
   var COPYRIGHT_YEAR = "2026";
   var COMPANY = "Nii Carlisle Consulting";
 
